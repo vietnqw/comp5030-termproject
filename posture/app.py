@@ -7,10 +7,10 @@ from pathlib import Path
 
 import cv2
 
-from posture.alerts import ALERTERS
 from posture.features import FEATURES, extract
 from posture.landmarks import Landmarker
-from posture.scorers import BAD, SCORERS
+from posture.scorers import BAD
+from posture.versions import VERSIONS
 
 COLORS = {"good": (0, 200, 0), "slouch": (0, 0, 255), "forward_head": (0, 140, 255),
           "away": (160, 160, 160), "calibrating": (255, 200, 0)}
@@ -62,15 +62,14 @@ def draw(frame, lm, state, reasons, active, features):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--source", default="0", help="webcam index or video file")
-    ap.add_argument("--scorer", choices=SCORERS, default="rule_v0")
-    ap.add_argument("--alerter", choices=ALERTERS, default="instant")
+    ap.add_argument("--version", choices=VERSIONS, default=list(VERSIONS)[-1], help="default: latest")
     ap.add_argument("--log", type=Path, help="per-frame CSV log")
     ap.add_argument("--record", type=Path, help="save raw frames to this .mp4 (for evaluation clips)")
     ap.add_argument("--calib-secs", type=float, default=5.0)
     args = ap.parse_args()
 
     landmarker = Landmarker()
-    scorer, alerter = SCORERS[args.scorer](), ALERTERS[args.alerter]()
+    scorer, alerter = VERSIONS[args.version]()
     log = writer = None
     if args.log:
         args.log.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +114,7 @@ def main():
                           state, "|".join(reasons), int(active)])
 
         draw(frame, lm, state, reasons, active, features)
-        cv2.imshow("posture", frame)
+        cv2.imshow(f"posture {args.version}", frame)
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break

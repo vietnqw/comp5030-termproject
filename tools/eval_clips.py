@@ -1,16 +1,14 @@
-"""Run every (scorer, alerter) pair on labelled clips/<person>_<label>.mp4 and print a comparison table."""
+"""Run every app version on labelled clips/<person>_<label>.mp4 and print a comparison table."""
 import argparse
-import itertools
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from posture.alerts import ALERTERS  # noqa: E402
 from posture.app import frames  # noqa: E402
 from posture.features import extract  # noqa: E402
 from posture.landmarks import Landmarker  # noqa: E402
-from posture.scorers import SCORERS  # noqa: E402
+from posture.versions import VERSIONS  # noqa: E402
 
 TRUTH = {"upright": "good", "closer_upright": "good", "slouch": "slouch",
          "forward_head": "forward_head", "phone": "forward_head"}
@@ -36,10 +34,10 @@ def f1(pairs, cls):
     return 2 * tp / (2 * tp + fp + fn) if tp else 0.0
 
 
-def evaluate(clips, scorer_cls, alerter_cls, calib_secs):
+def evaluate(clips, make_version, calib_secs):
     pairs, alarms, good_secs, delays = [], 0, 0.0, []
     for (person, label), rows in clips.items():
-        scorer, alerter = scorer_cls(), alerter_cls()
+        scorer, alerter = make_version()
         upright = clips.get((person, "upright"))
         calib = [f for t, f in upright if t < calib_secs and f] if upright else []
         if not calib:
@@ -88,10 +86,9 @@ def main():
     if not clips:
         raise SystemExit(f"no labelled clips in {args.clips_dir}")
 
-    rows = {f"{s}+{a}": evaluate(clips, SCORERS[s], ALERTERS[a], args.calib_secs)
-            for s, a in itertools.product(SCORERS, ALERTERS)}
+    rows = {name: evaluate(clips, make, args.calib_secs) for name, make in VERSIONS.items()}
     cols = list(next(iter(rows.values())))
-    print("| pair | " + " | ".join(cols) + " |")
+    print("| version | " + " | ".join(cols) + " |")
     print("|---" * (len(cols) + 1) + "|")
     for name, r in rows.items():
         print(f"| {name} | " + " | ".join(f"{v:.2f}" if isinstance(v, float) else str(v) for v in r.values()) + " |")

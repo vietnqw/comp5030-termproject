@@ -35,8 +35,8 @@ class RuleV01(RuleV0):
     """V0.1: distance-invariant lean feature + EMA-smoothed features."""
     lean_feature = "face_over_shoulder"
 
-    def __init__(self, alpha=0.3, drop=0.2, lean=0.25, pitch=7.0):  # tuned on recorded clips (see README)
-        super().__init__(drop, lean, pitch)
+    def __init__(self, alpha=0.3, **kw):
+        super().__init__(**kw)
         self.alpha, self.ema = alpha, None
 
     def calibrate(self, rows):
@@ -51,5 +51,3 @@ class RuleV01(RuleV0):
         self.ema = dict(f) if self.ema is None else {k: a * f[k] + (1 - a) * self.ema[k] for k in f}
         return super().score(self.ema)
 
-
-SCORERS = {"rule_v0": RuleV0, "rule_v01": RuleV01}

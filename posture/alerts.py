@@ -46,5 +46,3 @@ class Debounced:
         self.history.clear()  # each new state needs a fresh window, so old bad frames can't re-trigger
         return self.active, self.active
 
-
-ALERTERS = {"instant": Instant, "debounced": Debounced}

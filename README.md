@@ -1,0 +1,54 @@
+# Posture app
+
+Real-time warning when you sit with bad posture, using only the laptop front webcam (CPU, MediaPipe).
+
+## Install and run
+Needs [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned (MediaPipe wheels).
+
+```sh
+uv sync
+uv run python -m posture.app --source 0 --scorer rule_v0 --alerter instant --log logs/s1.csv
+uv run python -m posture.app --source 0 --scorer rule_v01 --alerter debounced
+uv run pytest
+```
+Models are downloaded to `models/` on first run.
+
+Sit upright for the first 5 s (`--calib-secs`): the median of each feature becomes your reference.
+
+| Key | Action |
+|---|---|
+| `c` | recalibrate |
+| `q` | quit and print the session summary (% time per state) |
+
+Options: `--source` webcam index or video file, `--log` per-frame CSV, `--record out.mp4` saves raw frames
+(frame rate measured over the first 2 s).
+
+## Pipeline
+`landmarks.py` (Pose + Face Landmarker) → `features.py` → `scorers.py` (`SCORERS`) → `alerts.py` (`ALERTERS`) →
+`app.py` (overlay, OS notification, CSV log). States: `good | slouch | forward_head | away` (+ `calibrating`).
+
+Features: `head_drop = (shoulder_mid_y - nose_y) / shoulder_width`, `face_width` (/ frame width),
+`face_over_shoulder = face_width / shoulder_width`, `head_pitch` (degrees, down > 0).
+
+### V0 baseline: `rule_v0` + `instant`
+Same rules as existing front-webcam apps. Bad if, vs. reference: `head_drop` falls > 15% (`slouch`),
+`face_width` grows > 15% or `head_pitch` goes down > 15° (`forward_head`). Warns on the first bad frame,
+one notification per 5 s.
+
+### V0.1: `rule_v01` + `debounced`
+- `face_over_shoulder` replaces raw `face_width`, so moving the chair closer while upright is not a lean.
+- Features smoothed with an EMA (α = 0.3).
+- Warning after ≥ 10 s bad, cleared after ≥ 3 s not bad; one notification per warning.
+
+## Evaluation
+Record labelled clips with `--record clips/<person>_<label>.mp4`, label one of `upright` (5 min), `slouch`,
+`forward_head`, `phone`, `closer_upright`. Then:
+
+```sh
+uv run python tools/eval_clips.py clips/
+```
+Each person is calibrated on the first 5 s of their `upright` clip. The script prints, per (scorer, alerter) pair:
+per-state F1 over frames, notifications per hour on `upright` + `closer_upright`, mean seconds to the first warning on
+bad clips, and bad clips never warned. `phone` counts as `forward_head`.
+
+`clips/` and `logs/` are git-ignored: record classmates only with consent and keep the videos local.

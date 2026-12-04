@@ -1,4 +1,6 @@
 """Alerters: per-frame state -> (warning active, send notification now)."""
+import collections
+
 from posture.scorers import BAD
 
 
@@ -17,23 +19,32 @@ class Instant:
 
 
 class Debounced:
-    """V0.1: warn after bad for >= on_secs, clear after not-bad for >= off_secs; notify on each new warning."""
+    """V0.1: warn when >= frac of the last on_secs was bad; clear when <= 1-frac of the last off_secs was bad.
 
-    def __init__(self, on_secs=10.0, off_secs=3.0):
-        self.on_secs, self.off_secs = on_secs, off_secs
-        self.active, self.since = False, None  # since = start of the current run that would flip `active`
+    Fractions, not unbroken runs, so frames flickering around a threshold (or brief `away`) don't reset the timer.
+    """
+
+    def __init__(self, on_secs=10.0, off_secs=3.0, frac=0.7):
+        self.on_secs, self.off_secs, self.frac = on_secs, off_secs, frac
+        self.active, self.history = False, collections.deque()  # (t, is_bad)
+
+    def _bad_frac(self, t, secs):
+        if t - self.history[0][0] < secs:
+            return None  # window not filled yet
+        window = [bad for s, bad in self.history if t - s <= secs]
+        return sum(window) / len(window)
 
     def update(self, state, t):
-        flips = (state in BAD) != self.active
-        if not flips:
-            self.since = None
+        self.history.append((t, state in BAD))
+        # keep one frame at/before the window start so "filled" can be detected at any frame rate
+        while len(self.history) > 1 and t - self.history[1][0] >= max(self.on_secs, self.off_secs):
+            self.history.popleft()
+        frac = self._bad_frac(t, self.off_secs if self.active else self.on_secs)
+        if frac is None or (frac < self.frac if not self.active else frac > 1 - self.frac):
             return self.active, False
-        if self.since is None:
-            self.since = t
-        if t - self.since >= (self.off_secs if self.active else self.on_secs):
-            self.active, self.since = not self.active, None
-            return self.active, self.active
-        return self.active, False
+        self.active = not self.active
+        self.history.clear()  # each new state needs a fresh window, so old bad frames can't re-trigger
+        return self.active, self.active
 
 
 ALERTERS = {"instant": Instant, "debounced": Debounced}

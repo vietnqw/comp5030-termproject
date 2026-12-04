@@ -24,29 +24,29 @@ Options: `--version` (default: latest), `--source` webcam index or video file, `
 (frame rate measured over the first 2 s).
 
 ## Pipeline
-`landmarks.py` (Pose + Face Landmarker) → `features.py` → `scorers.py` → `alerts.py` →
-`app.py` (overlay, OS notification, CSV log). States: `good | slouch | forward_head | away` (+ `calibrating`).
+Each frame goes through five steps, one file each in `posture/`:
 
-Features: `head_drop = (shoulder_mid_y - nose_y) / shoulder_width`, `face_width` (/ frame width),
-`face_over_shoulder = face_width / shoulder_width`, `head_pitch` (degrees, down > 0).
+1. `landmarks.py`: MediaPipe Pose + Face find the nose, shoulders, face edges and head tilt (no person → `away`).
+2. `features.py`: turns them into numbers:
+   - `head_drop`: (shoulder line − nose height) ÷ shoulder width; falls when you slouch.
+   - `face_width`: ÷ frame width; grows when you lean in **or** move closer.
+   - `face_over_shoulder`: face width ÷ shoulder width; grows when you lean in, not when you move closer.
+   - `head_pitch`: degrees, grows when you look down.
+3. `scorers.py`: compares them with your 5 s calibration → `good`, `slouch` (head dropped) or `forward_head`
+   (leaned in or looking down).
+4. `alerts.py`: decides whether to warn.
+5. `app.py`: window, red banner, desktop notification, CSV log.
 
 ## Versions
-Defined in `posture/versions.py`: each version is a scorer (`scorers.py`) + alerter (`alerts.py`) with its
-settings. To add one, write the new scorer or alerter class if needed and add one entry to `VERSIONS`; the app's
-`--version` and the evaluation table pick it up.
+A version is a step 3 + step 4 choice with its settings: one entry in `posture/versions.py`. To try something new,
+add an entry there (and a class in `scorers.py` or `alerts.py` if needed); `--version` and the evaluation pick it up.
 
-### `v0` baseline: `RuleV0` + `Instant`
-Same rules as existing front-webcam apps. Bad if, vs. reference: `head_drop` falls > 15% (`slouch`),
-`face_width` grows > 15% or `head_pitch` goes down > 15° (`forward_head`). Warns on the first bad frame,
-one notification per 5 s.
-
-### `v0.1`: `RuleV01` + `Debounced`
-- `face_over_shoulder` replaces raw `face_width`, so moving the chair closer while upright is not a lean.
-- Features smoothed with an EMA (α = 0.3).
-- Thresholds `head_drop` > 20%, `face_over_shoulder` > 25%, `head_pitch` > 7°, chosen on one person's clips
-  (V0 keeps 15% / 15% / 15°).
-- Warning when ≥ 70% of the last 10 s was bad, cleared when ≤ 30% of the last 3 s was bad; one notification per
-  warning. Fractions, so frames flickering around a threshold don't reset the timer.
+| | `v0` baseline (what existing apps do) | `v0.1` |
+|---|---|---|
+| Lean measured by | `face_width` | `face_over_shoulder` |
+| Bad when (head drop / lean / pitch) | −15% / +15% / +15° | −20% / +25% / +7° |
+| Smoothing | none | average over recent frames (EMA, α = 0.3) |
+| Warns | on any bad frame (≤ 1 notification per 5 s) | when ≥ 70% of the last 10 s was bad; clears when ≤ 30% of the last 3 s was |
 
 ## Evaluation
 Record labelled clips with `--record clips/<person>_<label>.mp4`, label one of `upright` (5 min), `slouch`,
@@ -55,8 +55,16 @@ Record labelled clips with `--record clips/<person>_<label>.mp4`, label one of `
 ```sh
 uv run python tools/eval_clips.py clips/
 ```
-Each person is calibrated on the first 5 s of their `upright` clip. The script prints, per version:
-per-state F1 over frames, notifications per hour on `upright` + `closer_upright`, mean seconds to the first warning on
-bad clips, and bad clips never warned. `phone` counts as `forward_head`.
+Each person is calibrated on the first 5 s of their `upright` clip. Per version:
+- **false alarms/h**: notifications per hour on `upright` + `closer_upright` (should be 0).
+- **warns on X after**: seconds from the start of a bad clip to the first warning (mean over people; `never` = missed).
+- **F1**: per-frame state accuracy, before the warning logic. `phone` counts as `forward_head`.
+
+Results (one person, 6 min of clips; `v0.1` thresholds were tuned on these same clips, so its numbers are optimistic):
+
+| version | false alarms/h | warns on slouch after | warns on forward_head after | warns on phone after | F1 good | F1 slouch | F1 forward_head |
+|---|---|---|---|---|---|---|---|
+| v0 | 195 | 2 s | never | 9 s | 0.80 | 0.74 | 0.00 |
+| v0.1 | 0 | 10 s | never | 18 s | 0.91 | 0.86 | 0.38 |
 
 `clips/` and `logs/` are git-ignored: record classmates only with consent and keep the videos local.

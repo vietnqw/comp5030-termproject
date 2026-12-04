@@ -35,7 +35,8 @@ def f1(pairs, cls):
 
 
 def evaluate(clips, make_version, calib_secs):
-    pairs, alarms, good_secs, delays = [], 0, 0.0, []
+    pairs, alarms, good_secs = [], 0, 0.0
+    delays = {label: [] for label in TRUTH if label not in GOOD_CLIPS}
     for (person, label), rows in clips.items():
         scorer, alerter = make_version()
         upright = clips.get((person, "upright"))
@@ -59,14 +60,21 @@ def evaluate(clips, make_version, calib_secs):
         if label in GOOD_CLIPS and rows:
             good_secs += rows[-1][0] - start
         elif label not in GOOD_CLIPS:
-            delays.append(first_warn)
-    warned = [d for d in delays if d is not None]
+            delays[label].append(first_warn)
     return {
-        **{f"F1 {c}": f1(pairs, c) for c in ("good", "slouch", "forward_head")},
         "false alarms/h": alarms / (good_secs / 3600) if good_secs else float("nan"),
-        "warn delay s": sum(warned) / len(warned) if warned else float("nan"),
-        "missed bad clips": f"{len(delays) - len(warned)}/{len(delays)}",
+        **{f"warns on {label} after": warn_delay(ds) for label, ds in delays.items()},
+        **{f"F1 {c}": f1(pairs, c) for c in ("good", "slouch", "forward_head")},
     }
+
+
+def warn_delay(delays):
+    """Mean seconds to first warning over clips that warned, e.g. '14 s', '9 s (1/3 never)', 'never', '-' if no clips."""
+    warned = [d for d in delays if d is not None]
+    if not warned:
+        return "never" if delays else "-"
+    missed = f" ({len(delays) - len(warned)}/{len(delays)} never)" if len(warned) < len(delays) else ""
+    return f"{sum(warned) / len(warned):.0f} s{missed}"
 
 
 def main():

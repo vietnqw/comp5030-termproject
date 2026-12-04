@@ -14,7 +14,7 @@ def calibrated(cls):
 @pytest.mark.parametrize("cls", [RuleV0, RuleV01])
 @pytest.mark.parametrize("change, state", [
     ({}, "good"),
-    ({"head_drop": 0.8}, "slouch"),
+    ({"head_drop": 0.7}, "slouch"),
     ({"head_pitch": 20.0}, "forward_head"),
     (None, "away"),
 ])
@@ -43,4 +43,4 @@ def test_lean_flags_both():
 def test_ema_ignores_single_spike():
     s = calibrated(RuleV01)
     s.score(REF)
-    assert s.score(REF | {"head_drop": 0.8})[0] == "good"  # 0.3*0.8 + 0.7*1.0 = 0.94 > 0.85
+    assert s.score(REF | {"head_drop": 0.7})[0] == "good"  # 0.3*0.7 + 0.7*1.0 = 0.91 > 0.8

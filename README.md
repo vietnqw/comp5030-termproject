@@ -38,6 +38,8 @@ one notification per 5 s.
 ### V0.1: `rule_v01` + `debounced`
 - `face_over_shoulder` replaces raw `face_width`, so moving the chair closer while upright is not a lean.
 - Features smoothed with an EMA (α = 0.3).
+- Thresholds `head_drop` > 20%, `face_over_shoulder` > 25%, `head_pitch` > 7°, chosen on one person's clips
+  (V0 keeps 15% / 15% / 15°).
 - Warning when ≥ 70% of the last 10 s was bad, cleared when ≤ 30% of the last 3 s was bad; one notification per
   warning. Fractions, so frames flickering around a threshold don't reset the timer.
 

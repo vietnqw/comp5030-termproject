@@ -28,6 +28,8 @@ def frames(source):
             ok, frame = cap.read()
             if not ok:
                 break
+            if live:
+                frame = cv2.flip(frame, 1)  # mirror view; features are left/right symmetric
             yield (time.monotonic() - t0 if live else cap.get(cv2.CAP_PROP_POS_MSEC) / 1000), frame
     finally:
         cap.release()

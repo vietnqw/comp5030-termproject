@@ -1,0 +1,49 @@
+[project]
+name = "dinosmall"
+version = "0.1.0"
+description = "Small-scale re-implementation of DINO and TokenCut"
+requires-python = "==3.12.*"
+# Upper bounds: newer releases ship no wheel for Cheaha's glibc 2.17.
+dependencies = [
+    "numpy<=2.2.6",
+    "scipy<=1.16.3",
+    "matplotlib<=3.11.2",
+    "pytest",
+]
+
+[dependency-groups]
+# torch 2.6 is the last release built for glibc 2.17, which is what Cheaha has.
+# The two groups differ only in the wheel they take: the CPU build, which is the
+# default, or the CUDA build for a GPU node.
+cpu = ["torch==2.6.*", "torchvision==0.21.*", "timm"]
+gpu = ["torch==2.6.*", "torchvision==0.21.*", "timm"]
+
+[tool.uv]
+package = false
+# Only reached through other packages; newer releases have no glibc 2.17 wheel.
+constraint-dependencies = [
+    "pillow<=12.2.0",
+    "contourpy<=1.3.2",
+    "kiwisolver<=1.5.1",
+    "fonttools<=4.69.1",
+    "pyyaml<=6.0.4",
+    "safetensors<=0.8.0",
+    "hf-xet<=1.8.0",
+]
+default-groups = ["cpu"]
+conflicts = [[{ group = "cpu" }, { group = "gpu" }]]
+# A version without a wheel for this machine is an error, not a source build.
+no-build-package = ["numpy", "scipy", "torch", "torchvision"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", group = "cpu" }]
+torchvision = [{ index = "pytorch-cpu", group = "cpu" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

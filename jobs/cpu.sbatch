@@ -13,5 +13,6 @@
 set -eo pipefail
 source ~/.cheaha_env.sh
 cd "$SLURM_SUBMIT_DIR"
+export PYTHONUNBUFFERED=1  # print to the log as it happens, not when the buffer fills
 # One environment for both kinds of node: the CUDA build of torch also runs on a CPU.
 uv run --no-default-groups --group gpu "$@"

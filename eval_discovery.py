@@ -11,6 +11,7 @@ Examples:
 Writes data/results/<name>.json.
 """
 import argparse
+import time
 
 import numpy as np
 import torch
@@ -46,6 +47,9 @@ def main(argv=None):
     dataset = PetDiscovery(args.data_root) if args.dataset == "pet" else VOCDiscovery(args.data_root, args.download)
     loader = DataLoader(dataset, batch_size=None, num_workers=args.num_workers)
 
+    total = min(len(dataset), args.max_images or len(dataset))
+    print(f"{args.dataset}: {total} images, backbone {args.backbone} on {args.device}")
+    start = time.time()
     hits, mean_j, tokencut_j, head_j = [], [], [], []
     for i, (img, target) in enumerate(loader):
         if args.max_images and i >= args.max_images:
@@ -57,8 +61,9 @@ def main(argv=None):
             mean_j.append(jaccard(out["mean_mask"], fg, ignore))
             tokencut_j.append(jaccard(out["tokencut_mask"], fg, ignore))
             head_j.append([jaccard(m, fg, ignore) for m in out["head_masks"]])
-        if (i + 1) % 500 == 0:
-            print(f"{i + 1} images, CorLoc so far {100 * np.mean(hits):.1f}")
+        if i == 0 or (i + 1) % 100 == 0:
+            elapsed = time.time() - start
+            print(f"{i + 1}/{total} images, {elapsed / (i + 1):.2f} s/image, CorLoc so far {100 * np.mean(hits):.1f}")
 
     prefix = args.dataset
     values = {f"{prefix}_corloc": 100 * float(np.mean(hits)), f"{prefix}_images": len(hits)}

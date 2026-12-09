@@ -1,25 +1,27 @@
 """TokenCut (Wang et al., CVPR 2022): unsupervised object discovery with Normalized Cut."""
 import numpy as np
-import scipy.linalg
 import scipy.ndimage
+import torch
 import torch.nn.functional as F
 
 
 def tokencut(keys, grid_hw, tau=0.2, eps=1e-5):
     """
-    keys: [h*w, dim] patch features of one image.
+    keys: [h*w, dim] patch features of one image (on any device; the GPU is fastest).
     1. Graph: edge weight 1 if cosine similarity > tau, else eps.
-    2. Normalized Cut: second smallest generalized eigenvector of (D - A) x = lambda D x.
+    2. Normalized Cut: second smallest generalized eigenvector x of (D - A) x = lambda D x.
+       Solved as the standard problem (I - D^-1/2 A D^-1/2) y = lambda y, x = D^-1/2 y,
+       with torch, so it runs on the GPU instead of a CPU LAPACK call per image.
     3. Split patches at the eigenvector's mean; the side with the largest |value| (the seed)
        is the foreground.
     Returns (foreground [h, w] bool, seed index into h*w, eigenvector [h, w]).
     """
-    feats = F.normalize(keys.float(), dim=-1)
-    sim = (feats @ feats.T).cpu().double().numpy()
-    A = np.where(sim > tau, 1.0, eps)
-    D = np.diag(A.sum(axis=1))
-    _, vectors = scipy.linalg.eigh(D - A, D, subset_by_index=[1, 1])
-    vec = vectors[:, 0]
+    feats = F.normalize(keys.double(), dim=-1)
+    A = torch.where(feats @ feats.T > tau, 1.0, eps).double()
+    d_inv_sqrt = A.sum(dim=1).rsqrt()
+    laplacian = torch.eye(len(A), dtype=A.dtype, device=A.device) - d_inv_sqrt[:, None] * A * d_inv_sqrt[None, :]
+    _, vectors = torch.linalg.eigh(laplacian)  # eigenvalues ascending
+    vec = (d_inv_sqrt * vectors[:, 1]).cpu().numpy()
     foreground = vec > vec.mean()
     seed = int(np.argmax(np.abs(vec)))
     if not foreground[seed]:

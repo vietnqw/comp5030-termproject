@@ -33,13 +33,13 @@ def analyse_image(backbone, img, keep=0.6, tau=0.2):
     image_hw = tuple(img.shape[-2:])
     device = next(backbone.parameters()).device
     cls_attn, keys = attention_and_keys(backbone, pad_to_multiple(img, patch)[None].to(device))
-    cls_attn, keys = cls_attn[0].cpu(), keys[0].cpu()
+    cls_attn = cls_attn[0].cpu()
     heads, h, w = cls_attn.shape
     mean_attn = cls_attn.mean(dim=0)
 
     head_masks = mass_mask(cls_attn.reshape(heads, -1), keep).reshape(heads, h, w)
     mean_mask = mass_mask(mean_attn.reshape(-1), keep).reshape(h, w)
-    foreground, seed, _ = tokencut(keys, (h, w), tau)
+    foreground, seed, _ = tokencut(keys[0], (h, w), tau)  # keys stay on the GPU
     box, component = box_from_mask(foreground, seed, patch, image_hw)
 
     return {

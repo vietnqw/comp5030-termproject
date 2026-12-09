@@ -44,6 +44,20 @@ def test_tokencut_finds_the_odd_block():
     assert fg.flat[seed]
 
 
+def test_tokencut_eigenvector_matches_generalized_problem():
+    """Our normalized-Laplacian solve = TokenCut's scipy.linalg.eigh(D - A, D), up to scale."""
+    import scipy.linalg
+    torch.manual_seed(0)
+    keys = torch.randn(20, 8)
+    _, _, vec = tokencut(keys, (4, 5))
+    feats = torch.nn.functional.normalize(keys.double(), dim=-1)
+    A = np.where((feats @ feats.T).numpy() > 0.2, 1.0, 1e-5)
+    D = np.diag(A.sum(1))
+    _, ref = scipy.linalg.eigh(D - A, D, subset_by_index=[1, 1])
+    cosine = abs(vec.ravel() @ ref[:, 0]) / (np.linalg.norm(vec) * np.linalg.norm(ref))
+    assert cosine > 1 - 1e-6
+
+
 def test_box_from_mask_keeps_seed_component_and_clips():
     fg = np.zeros((4, 4), dtype=bool)
     fg[0, 0] = True           # small separate part

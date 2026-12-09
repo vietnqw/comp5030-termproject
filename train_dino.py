@@ -7,6 +7,7 @@ Resumes automatically from <out>/checkpoint.pth if it exists.
 import argparse
 import json
 import math
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -146,6 +147,7 @@ def main(argv=None):
 
     for epoch in range(start_epoch, args.epochs):
         student.train()
+        epoch_start = time.time()
         sums = defaultdict(float)
         for i, (crops, _) in enumerate(loader):
             it = epoch * iters + i
@@ -185,6 +187,7 @@ def main(argv=None):
             "weight_decay": float(wd_schedule[last]),
             "momentum": float(momentum_schedule[last]),
             "teacher_temp": criterion.teacher_temp(epoch),
+            "epoch_time": round(time.time() - epoch_start, 1),  # seconds of training, before the k-NN eval
         }
         # Cross-entropy = teacher entropy + KL(teacher || student): the two collapse signals in the paper.
         record["kl"] = record["loss"] - record["teacher_entropy"]

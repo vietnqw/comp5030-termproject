@@ -6,6 +6,7 @@ Resumes automatically from <out>/checkpoint.pth if it exists.
 """
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
@@ -87,6 +88,7 @@ def main(argv=None):
 
     for epoch in range(start_epoch, args.epochs):
         model.train()
+        epoch_start = time.time()
         total_loss = 0.0
         for i, (images, labels) in enumerate(train_loader):
             for group in optimizer.param_groups:
@@ -100,7 +102,8 @@ def main(argv=None):
             scaler.update()
             total_loss += loss.item()
 
-        record = {"epoch": epoch, "loss": total_loss / iters, "val_acc": accuracy(model, val_loader, device)}
+        record = {"epoch": epoch, "loss": total_loss / iters, "epoch_time": round(time.time() - epoch_start, 1),
+                  "val_acc": accuracy(model, val_loader, device)}
         append_jsonl(out / "log.jsonl", record)
         print(json.dumps(record))
         save_checkpoint({"model": model.state_dict(), "optimizer": optimizer.state_dict(),

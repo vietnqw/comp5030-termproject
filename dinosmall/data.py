@@ -97,6 +97,11 @@ class PetDiscovery(Dataset):
     def __init__(self, root, max_side=480, download=True):
         self.ds = OxfordIIITPet(root, split="test", target_types="segmentation", download=download)
         self.max_side = max_side
+        # torchvision only checks that the folders exist, so an interrupted extraction passes.
+        missing = [p for p in self.ds._images + self.ds._segs if not p.exists()]
+        if missing:
+            raise FileNotFoundError(f"{len(missing)} Pet files missing (e.g. {missing[0]}): extraction was "
+                                    f"interrupted. Delete {self.ds._base_folder} and run download_data.py again.")
 
     def __len__(self):
         return len(self.ds)

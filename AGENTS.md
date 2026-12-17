@@ -10,7 +10,8 @@ changes, update it in `docs/plan.md`.
 - Keep one place for each piece of logic. Delete unused code.
 - Comment only what the code cannot show.
 - Test logic that could be silently wrong. Tests must run on a CPU without downloads.
-- Make small commits with short messages.
+- Make small commits with short messages that name the task and its owner from `docs/plan.md`, such as
+  `Task 2 (owner: Tuan): add TokenCut`.
 
 ## Files
 `src/` holds code that is imported, `scripts/` holds code that is run. Add each file when it is needed. "Encoder" in the
@@ -23,10 +24,11 @@ code is what the docs call a network.
 | `src/dino.py` | crops, head, loss, teacher update, schedules |
 | `src/tokencut.py` | TokenCut boxes, attention masks |
 | `scripts/train_dino.py` | DINO training |
+| `scripts/check_dino.py` | compares our DINO code with the authors' public code |
 | `scripts/train_supervised.py` | supervised training |
 | `scripts/evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
 | `scripts/figures.py` | tables and plots for the report |
-| `tests/` | one test file per file in `src/` |
+| `tests/` | fast tests of `src/` and `scripts/` |
 | `jobs/` | Cheaha job files |
 
 ## Method rules

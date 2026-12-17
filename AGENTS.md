@@ -41,8 +41,9 @@ code is what the docs call a network.
 ## Scoring rules
 - Debug on the Oxford-IIIT Pet trainval split. Never make a decision based on its test split.
 - Score the last checkpoint. Never pick one by its score.
-- The correct box is the box around the animal's mask, because the boxes supplied with Oxford-IIIT Pet cover only the
-  head. A predicted box is right if its IoU is at least 0.5.
+- The correct box is the box around the animal pixels of the mask, because the boxes supplied with Oxford-IIIT Pet
+  cover only the head. Leave out the border pixels: many masks have a false border line along the edge of the photo.
+  A predicted box is right if its IoU is at least 0.5.
 - Our mask: average the attention heads and keep the patches that hold 60% of the attention. Ignore the uncertain border
   pixels when scoring.
 - Record the seed, GPU model, epochs and training time of every run.

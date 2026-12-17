@@ -52,8 +52,8 @@ class OxfordPet(Dataset):
         scale = min(1, 480 / max(photo.size))
         size = round(photo.width * scale), round(photo.height * scale)
         photo, mask = photo.resize(size, Image.BICUBIC), np.array(mask.resize(size, Image.NEAREST))
-        # The border is a thin band along the animal's outline, so the box includes it.
-        ys, xs = np.nonzero(mask != BACKGROUND)
+        # Border pixels are left out: many masks have a false border line along the edge of the photo.
+        ys, xs = np.nonzero(mask == ANIMAL)
         box = torch.tensor([xs.min(), ys.min(), xs.max() + 1, ys.max() + 1])
         return TO_TENSOR(photo), torch.from_numpy(mask), box, species == "1"
 

@@ -12,6 +12,7 @@ def test_oxford_pet_box_and_species(tmp_path):
     mask = np.full((480, 960), BACKGROUND, dtype=np.uint8)
     mask[100:300, 200:600] = BORDER
     mask[110:290, 210:590] = ANIMAL
+    mask[:2, :300] = BORDER  # a false line, as in many of the real masks
     for name in ("Bengal_1", "pug_1"):
         Image.new("RGB", (960, 480)).save(root / f"images/{name}.jpg")
         Image.fromarray(mask).save(root / f"annotations/trimaps/{name}.png")
@@ -19,7 +20,7 @@ def test_oxford_pet_box_and_species(tmp_path):
     # keeshond_7 has a blank mask in the real dataset, so it is skipped.
     (photo, small_mask, box, is_cat), (_, _, _, dog_is_cat) = OxfordPet("test", tmp_path)
     assert photo.shape == (3, 240, 480) and small_mask.shape == (240, 480)  # half size
-    assert box.tolist() == [100, 50, 300, 150]  # around the border, also at half size
+    assert box.tolist() == [105, 55, 295, 145]  # around the animal only, also at half size
     assert is_cat and not dog_is_cat
 
 

@@ -86,7 +86,7 @@ We ask questions 1 to 5 about all four networks. Question 6 is only about our DI
 
 | Question | Photos | What we compare | Score |
 |---|---|---|---|
-| **1. Can it locate the animal?** (main question) | Oxford-IIIT Pet, official test split (3,669 photos) | Our box and the correct box | **CorLoc:** % of photos where the box is right (IoU of at least 0.5) |
+| **1. Can it locate the animal?** (main question) | Oxford-IIIT Pet, official test split (3,662 photos; we leave out 7 whose correct mask is blank) | Our box and the correct box | **CorLoc:** % of photos where the box is right (IoU of at least 0.5) |
 | **2. Is it better than a simple guess?** | Same | Our CorLoc and the CorLoc of a box around the whole photo | CorLoc |
 | **3. Does it also work for cats?** Imagenette has a dog category but no cat category | Same, cats and dogs separately | Our box and the correct box | CorLoc for cats and for dogs |
 | **4. Does it focus on the animal?** | Same | Our mask and the correct mask | **Mask IoU:** average IoU over all photos |

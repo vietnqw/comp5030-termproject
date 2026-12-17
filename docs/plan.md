@@ -35,7 +35,7 @@ the report, talk and poster.
 | 4. Write and present | 28 Dec to 9 Jan | Talk, poster, report |
 
 ### Phase 1: Re-implement DINO and TokenCut, and check the code
-Until phase 2 we use only the 3,680 Oxford-IIIT Pet photos outside the test split, called **practice photos** here.
+Until phase 2 we use only the 3,673 Oxford-IIIT Pet photos outside the test split, called **practice photos** here.
 
 | # | Task | Who | Done when | By | Status |
 |---|---|---|---|---|---|

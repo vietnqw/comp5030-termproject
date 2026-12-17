@@ -1,6 +1,6 @@
 import torch
 
-from models import encode, load_encoder
+from src.models import encode, load_encoder
 
 
 def test_encode_matches_timm_attention():

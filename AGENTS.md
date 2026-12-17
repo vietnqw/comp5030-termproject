@@ -13,24 +13,27 @@ changes, update it in `docs/plan.md`.
 - Make small commits with short messages.
 
 ## Files
-Keep them flat, and add each one when it is needed. "Encoder" in the code is what the docs call a network.
+`src/` holds code that is imported, `scripts/` holds code that is run. Add each file when it is needed. "Encoder" in the
+code is what the docs call a network.
 
 | File | Purpose |
 |---|---|
-| `models.py` | ViT-S/16, `load_encoder`, `encode` |
-| `data.py` | Imagenette, Oxford-IIIT Pet, VOC07 |
-| `dino.py` | crops, head, loss, teacher update, schedules |
-| `train_dino.py` | DINO training |
-| `train_supervised.py` | supervised training |
-| `tokencut.py` | TokenCut boxes, attention masks |
-| `evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
-| `figures.py` | tables and plots for the report |
+| `src/models.py` | ViT-S/16, `load_encoder`, `encode` |
+| `src/data.py` | Imagenette, Oxford-IIIT Pet, VOC07 |
+| `src/dino.py` | crops, head, loss, teacher update, schedules |
+| `src/tokencut.py` | TokenCut boxes, attention masks |
+| `scripts/train_dino.py` | DINO training |
+| `scripts/train_supervised.py` | supervised training |
+| `scripts/evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
+| `scripts/figures.py` | tables and plots for the report |
+| `tests/` | one test file per file in `src/` |
+| `jobs/` | Cheaha job files |
 
 ## Method rules
 - Follow the DINO and TokenCut papers. Where a setting must differ, say so in a comment with the paper's value, so that
   the report can list it.
-- Keep the comparison fair: all training and scoring code reads photos through `data.py`, and gets its network from
-  `models.py`.
+- Keep the comparison fair: all training and scoring code reads photos through `src/data.py`, and gets its network
+  from `src/models.py`.
 - Save an encoder with `torch.save(vit.state_dict(), path)`. For DINO, save the teacher.
 
 ## Scoring rules
@@ -44,8 +47,8 @@ Keep them flat, and add each one when it is needed. "Encoder" in the code is wha
 - Report only numbers this code produced, including bad ones.
 
 ## Running
-- Cheaha: `git pull`, then `sbatch jobs/gpu.sbatch <script>.py [args]` from the project root. Never compute
-  on the login node.
+- Cheaha: `git pull`, then `sbatch jobs/gpu.sbatch -m scripts.<name> [args]` from the project root. Never
+  compute on the login node.
 - Tests: `sbatch jobs/gpu.sbatch -m pytest` on Cheaha, or `uv run pytest` on a laptop. The laptop command installs
   PyTorch, so ask before the first time.
 - Use relative paths: datasets in `data/datasets/`, results in `data/results/`, training runs in `scratch/`.

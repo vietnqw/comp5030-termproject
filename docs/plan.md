@@ -39,7 +39,7 @@ Until phase 2 we use only the 3,673 Oxford-IIIT Pet photos outside the test spli
 
 | # | Task | Who | Done when | By | Status |
 |---|---|---|---|---|---|
-| 1 | Shared code to read the photos | Viet | All three datasets open with the right number of photos | Fri 18 | to do |
+| 1 | Shared code to read the photos | Viet | All three datasets open with the right number of photos | Fri 18 | done |
 | 2 | **Re-implement TokenCut**, and write the box score | Tuan | Official DINO scores within about 1 point of the paper's 68.8% on VOC07 | Sat 19 | to do |
 | 3 | Attention mask and its score; whole-photo box | Tuan | Both are scored on the practice photos | Sat 19 | to do |
 | 4 | **Re-implement DINO training** | Phat | With the same inputs, our code gives the same loss and teacher update as the authors' public code. A 20-epoch test run (about 16 minutes) does not collapse, and we know the time per epoch | Sat 19 | to do |

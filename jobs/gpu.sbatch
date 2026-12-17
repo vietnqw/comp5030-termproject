@@ -1,5 +1,5 @@
 #!/bin/bash -l
-# Run any script on one A100:   sbatch jobs/gpu.sbatch train_dino.py --seed 0
+# Run any script on one A100:   sbatch jobs/gpu.sbatch -m scripts.train_dino --seed 0
 # Flags before this file override the ones below:   sbatch -t 00:30:00 -J pilot jobs/gpu.sbatch ...
 #SBATCH --job-name=gpu
 #SBATCH --partition=amperenodes

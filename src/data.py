@@ -12,6 +12,8 @@ from torchvision.datasets import Imagenette
 ROOT = "data/datasets"
 # ImageNet mean and standard deviation, as in the DINO paper's code.
 TO_TENSOR = T.Compose([T.ToTensor(), T.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))])
+# For testing on whole photos, as in the DINO paper's code.
+CENTER_CROP = T.Compose([T.Resize(256, interpolation=T.InterpolationMode.BICUBIC), T.CenterCrop(224), TO_TENSOR])
 ANIMAL, BACKGROUND, BORDER = 1, 2, 3  # pixel values in the Oxford-IIIT Pet masks
 # The dataset's masks for these photos are blank, so there is no correct answer to score against.
 BLANK_MASKS = {

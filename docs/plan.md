@@ -1,0 +1,92 @@
+# Plan
+
+The idea, the method steps and the questions are in [project.md](project.md). This file says who does what, and when.
+
+## 1. Task division
+The project has three steps. Each person owns one.
+
+| | Step 1: Train DINO | Step 2: Find the object | Step 3: Compare the networks |
+|---|---|---|---|
+| **Who** | **Phat** | **Tuan** | **Viet** |
+| **Goal** | Get a DINO network trained on a small dataset | Use a network to find the object in a photo, and check if the answer is right | Find out if our DINO is better than the other networks |
+| **Write code for** | DINO training | TokenCut (box), attention (mask), and the scores for both | Supervised training, the category test (20-NN), and shared code that everyone uses to read the photos and open the four networks |
+| **Train** | Our DINO, with and without small crops | Nothing | The supervised network |
+| **Test** | Short test run: DINO learns and does not collapse | TokenCut matches the paper; then box and mask scores for every network, and for the whole-photo box | Category test (20-NN) for every network: do photos of the same category get similar descriptions? |
+| **Explain** | Do the small crops help? When does DINO start to find objects? | Where does it work, and where does it fail? Cats or dogs? | Which network is best, and is the comparison fair? |
+| **Result** | Trained DINO networks | Box and mask scores, example photos | Final table with all scores |
+| **Also coordinates** | Poster | Progress report and final report | Slides, Cheaha jobs, code .zip |
+
+Nobody has to wait: Tuan starts with the official DINO, which is already trained, and Viet trains the supervised network
+while Phat trains ours.
+
+**Everyone** writes and presents their own step in the report, slides and poster, and must be able to explain it in Q&A.
+**Coordinating** means collecting everyone's parts, keeping one style and submitting on time. It does not mean doing all
+the work.
+
+## 2. Implementation plan
+**Final goal:** a fair, tested answer to "Can DINO learn to locate objects with limited data and compute?", explained in
+the report, talk and poster.
+
+| Phase | Dates | What we have at the end |
+|---|---|---|
+| 1. Re-implement DINO and TokenCut, and check the code | 17 to 20 Dec | Code we can trust, and the progress report |
+| 2. Train and score | 20 to 23 Dec | Scores for all networks |
+| 3. Explain the results | 24 to 27 Dec | Final tables and figures |
+| 4. Write and present | 28 Dec to 9 Jan | Talk, poster, report |
+
+### Phase 1: Re-implement DINO and TokenCut, and check the code
+Until phase 2 we use only the 3,680 Oxford-IIIT Pet photos outside the test split, called **practice photos** here.
+
+| # | Task | Who | Done when | By | Status |
+|---|---|---|---|---|---|
+| 1 | Shared code to read the photos | Viet | All three datasets open with the right number of photos | Fri 18 | to do |
+| 2 | **Re-implement TokenCut**, and write the box score | Tuan | Official DINO scores within about 1 point of the paper's 68.8% on VOC07 | Sat 19 | to do |
+| 3 | Attention mask and its score; whole-photo box | Tuan | Both are scored on the practice photos | Sat 19 | to do |
+| 4 | **Re-implement DINO training** | Phat | With the same inputs, our code gives the same loss and teacher update as the authors' public code. A 20-epoch test run (about 16 minutes) does not collapse, and we know the time per epoch | Sat 19 | to do |
+| 5 | **Progress report** | Tuan collects | Submitted with the results we have by then | **Sat 19, 11:59 PM** | to do |
+| 6 | Supervised training, and the category test (20-NN) | Viet | A short test run learns, and the test works on the official DINO | Sun 20 | to do |
+
+Task 2 is a check on our own code: the [TokenCut paper](https://arxiv.org/abs/2202.11539) reports 68.8% with the same
+network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11263-009-0275-4)).
+
+### Phase 2: Train and score
+| # | Task | Who | Runs | GPU-hours | Answers | Status |
+|---|---|---|---|---|---|---|
+| 7 | Train our DINO, 200 epochs | Phat | 3 | about 8 | Main question | to do |
+| 8 | Train the supervised network for the same GPU time | Viet | 3 | about 8 | Main question | to do |
+| 9 | Train our DINO without small crops, 200 epochs | Phat | 3 | about 5 | Question 6 | to do |
+| 10 | Score every network on the test photos, once | Tuan (box, mask), Viet (20-NN) | all networks | under 1 | Questions 1 to 6 | to do |
+
+- Each training is repeated three times with different random seeds, so we can tell a real difference from luck.
+- The untrained network is also scored with three seeds. The official DINO needs only one score.
+- Our DINO is saved every 20 epochs, so Phat can study when it starts to find objects.
+- The training needs about 20 GPU-hours in total. These are estimates from earlier runs; task 4 gives the real time.
+
+### Phase 3: Explain the results
+No more training. Tables and figures are final on **Sun 27 Dec**.
+
+| # | Task | Who | Status |
+|---|---|---|---|
+| 11 | Final table: is our DINO better than the other networks, and is the difference larger than the spread between runs? | Viet | to do |
+| 12 | Where it works and fails: cats and dogs, small and large animals, example photos | Tuan | to do |
+| 13 | What helps DINO: small crops, and scores during training | Phat | to do |
+
+### Phase 4: Write and present
+| Task | Who | By |
+|---|---|---|
+| Report draft with all results | Everyone writes their step, Tuan collects | Thu 31 Dec |
+| Slides and poster ready | Viet (slides), Phat (poster) | Sat 2 Jan |
+| Two timed rehearsals | Everyone | Sun 3 and Mon 4 Jan |
+| **Presentation and poster** | Everyone | **Tue 5 Jan** |
+| **Final report and code .zip** | Tuan (report), Viet (code) | **Sat 9 Jan, 11:59 PM** |
+ 
+The talk is 15 minutes plus 5 of Q&A, split to match the grading:
+
+| Graded part | Weight | Who | Minutes |
+|---|---|---|---|
+| Problem formulation | 20% | Viet | 3 |
+| Methodology | 25% | Phat (DINO), Tuan (TokenCut) | 3 + 2 |
+| Data and experimental setup | 15% | Viet | 1 |
+| Results and analysis | 20% | Viet (comparison), Tuan (where it fails), Phat (small crops) | 2 + 2 + 1 |
+| Conclusion, with each member's contributions (required) | - | Everyone | 1 |
+| Slide quality and communication | 20% | Everyone | - |

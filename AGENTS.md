@@ -56,4 +56,3 @@ code is what the docs call a network.
   PyTorch, so ask before the first time.
 - Use relative paths: datasets in `data/datasets/`, results in `data/results/`, training runs in `scratch/`.
 - Keep the version limits in `pyproject.toml`. Cheaha's old OS cannot install newer packages.
-- The branch `dino-reference` is an earlier version. Use it to check numbers and find bugs, not to copy code.

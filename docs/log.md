@@ -3,6 +3,13 @@
 What we did in each task of [plan.md](plan.md), how we checked it, what went wrong and what we decided.
 
 ## Phase 1: Write the code and check it
+Two changes from our proposal, decided in this phase:
+- **One extra DINO experiment instead of three.** We keep only DINO without the small crops (task 4), to see whether
+  they help it find objects. The proposal also had DINO without centering (a correction of the teacher's output that
+  stops the outputs from all becoming the same) and DINO without the teacher. The DINO paper already shows that both
+  fail, so we don't repeat them.
+- **Each network is trained three times**, with different random seeds, using the GPU time saved. Then we can tell a
+  real difference between networks from luck.
 
 ### Task 1: Shared code to read the photos and open the networks (Viet)
 - **Did:** code that reads the photos of three datasets (`src/data.py`) and opens four networks (`src/models.py`).
@@ -47,84 +54,144 @@ What we did in each task of [plan.md](plan.md), how we checked it, what went wro
     Oxford-IIIT Pet photos are about the same size as the photos on which we checked our TokenCut.
 
 ### Task 2: Draw a box around the object with TokenCut (Tuan)
-- **Did:** TokenCut takes the network's description of each patch, splits the patches into object and background
-  (`tokencut` in `src/tokencut.py`), and draws a box around the object patches (`patches_to_box`). It needs no
-  training. `scripts/evaluate.py` runs it on every photo (`find_object`) and scores the boxes (`box_iou`,
-  `score_objects`). Tests: `tests/test_tokencut.py`, `tests/test_evaluate.py`.
+- **Did:** TokenCut finds the object without any training. Its steps (`tokencut` in `src/tokencut.py`):
+  1. The network's last layer gives each patch a list of 384 numbers (its "key"). Two patches with similar keys
+     probably show the same thing.
+  2. It links every pair of patches whose keys are more than 0.2 similar (on a scale from -1 to 1).
+  3. It cuts these links into two groups of patches so that few links cross between the groups (a "normalized cut").
+     One group is the object and the other the background.
+  4. The object is the group that holds the patch that stands out most. Of that group, it keeps only the patches
+     connected to that patch.
+
+  Then `patches_to_box` draws the box around these patches. `scripts/evaluate.py` runs this on every photo
+  (`find_object`) and scores the boxes (`box_iou`, `score_objects`). Tests: `tests/test_tokencut.py`,
+  `tests/test_evaluate.py`.
 - **How it is scored: CorLoc,** the % of photos where the predicted box is right. A box is right if it overlaps the
   correct box well: the area they share is at least half of the area they cover together (IoU ≥ 0.5). On VOC07 the
-  correct boxes come with the dataset; on Oxford-IIIT Pet we make them from the masks (task 1).
-- **Checked:** we repeated the TokenCut paper's own experiment, the official DINO network on the 5,011 VOC07 photos.
-  We get **68.6%** and the paper reports 68.8%, so our TokenCut works like the authors'.
+  correct boxes come with the dataset, and a photo counts as right if the predicted box matches any of its objects. On
+  Oxford-IIIT Pet we make the correct box from the mask (task 1).
+- **Checked:** we repeated the TokenCut paper's own experiment: the official DINO network on the 5,011 VOC07 photos. We
+  get **68.6%**, and the paper reports 68.8%. The plan accepted up to about 1 point of difference, so our TokenCut
+  works like the authors'.
+- **Decisions:** all settings are the paper's: the keys of the last layer, the 0.2 limit for a link, and a very weak
+  link (0.00001) instead of none between other patches, so that the cut always works.
 
 ### Task 3: Find the object with the attention mask (Tuan)
-- **Did:** a second way to find the object, which gives the animal's shape instead of a box. The network's last layer
-  has 6 attention heads, and each one shows how much the network looks at each patch. We average the 6 heads and keep
-  the most-looked-at patches that together hold 60% of the attention (`attention_mask` in `src/tokencut.py`), and
-  turn these patches into a pixel mask (`patches_to_pixels`). `scripts/evaluate.py` scores the mask (`mask_iou`) and
-  also scores a box around the whole photo as a simple guess (in `score_objects`).
+- **Did:** a second way to find the object, which gives its shape instead of a box. Besides the patches, the network
+  has one extra token that sums up the whole photo (the "class token"). In the last layer, it decides how much to take
+  from each patch: its "attention". The layer does this 6 times in parallel ("heads"). We average the 6 heads and keep
+  the patches with the most attention that together hold 60% of it (`attention_mask` in `src/tokencut.py`). Each kept
+  patch becomes 16×16 pixels of the mask (`patches_to_pixels`). `scripts/evaluate.py` scores the mask (`mask_iou`).
+  It also scores a box around the whole photo as a simple guess (in `score_objects`). Tests:
+  `tests/test_tokencut.py`, `tests/test_evaluate.py`.
 - **How it is scored: mask IoU,** how much our mask and the Oxford-IIIT Pet mask overlap: the area they share divided
   by the area they cover together, from 0% (no overlap) to 100% (the same). Pixels on the uncertain edge of the animal
   are not counted.
-- **Checked:** first scores on the 3,673 Oxford-IIIT Pet practice photos, for the two networks that need no training
-  by us:
+- **Checked:** with tasks 2 and 3 done, we scored both ways of finding the animal on the 3,673 Oxford-IIIT Pet
+  practice photos. Only the two networks that we don't train ourselves are scored so far:
 
-  | | CorLoc (TokenCut box) | cats | dogs | Mask IoU (attention mask) |
+  | | TokenCut box: CorLoc | cats | dogs | Attention mask: mask IoU |
   |---|---|---|---|---|
   | official DINO | 96.0% | 93.4% | 97.2% | 55.7% |
   | untrained | 42.1% | 43.0% | 41.6% | 29.9% |
   | box around the whole photo | 54.2% | - | - | - |
 
-  The official DINO is far ahead of the untrained network, so both scores really measure how well a network finds the
-  animal. The box around the whole photo beats the untrained network, because in many photos the animal fills most of
-  the photo. Our DINO must beat 54.2% to show that it learned to find objects.
+  - The official DINO is far ahead of the untrained network on both scores, so both really measure how well a network
+    finds the animal.
+  - The box around the whole photo beats the untrained network, because in many photos the animal fills most of the
+    photo. Our DINO must beat 54.2% CorLoc to show that it learned to find objects.
+  - The mask IoU has no outside reference yet: no paper reports it on Oxford-IIIT Pet, and we have not scored a mask
+    of the whole photo. For now we can only compare networks with each other.
+- **Decisions:**
+  - 60% comes from the DINO paper, which shows its masks this way.
+  - The DINO paper shows the mask of its best head. We average the heads instead, because picking the best head needs
+    the correct masks, which a method that finds objects on its own does not have.
 
 ### Task 4: DINO training (Phat)
-- **Did:** our own code for DINO training. DINO cuts each photo into several crops: 2 large crops, which cover most of
-  the photo, and some small crops, which cover a small part of it. Two copies of the network, a student and a
-  teacher, describe the crops. The student learns to give, for every crop, the same output that the teacher gives for
-  the large crops of the same photo. The teacher is not trained directly: after each step it moves slightly toward the
-  student. No labels are needed. The parts (crops, head, loss, teacher update, schedules) are in `src/dino.py`, the
-  training run is `scripts/train_dino.py`, and `scripts/check_dino.py` compares our code with the authors' code.
-  Tests: `tests/test_dino.py`.
+- **Did:** our own code for DINO training. Its parts are in `src/dino.py`:
+  - **Crops:** each Imagenette photo is cut into 2 large crops (224×224 pixels, covering 40% to 100% of the photo) and
+    6 small crops (96×96 pixels, covering 5% to 40%). Each crop gets random changes in color, blur and flipping.
+  - **Student and teacher:** two copies of the network. Each one, through a "head" of a few extra layers, turns a crop
+    into 65,536 scores, which give the chance that the crop belongs to each of 65,536 groups that DINO invents.
+  - **Loss:** the student must give, for every crop, the same chances that the teacher gives for the large crops of
+    the same photo. So it must recognise a whole dog from a small crop of its ear.
+  - **Teacher update:** the teacher is not trained directly. After each step it moves slightly toward the student.
+  - **Schedules:** how the learning rate and some other settings change during training.
+
+  `scripts/train_dino.py` runs the training, and `scripts/check_dino.py` compares parts of our code with the
+  authors'. Tests: `tests/test_dino.py`.
 - **Checked:**
-  - **It matches the DINO authors' public code.** We gave the same inputs to our code and to theirs. Both give the same
-    loss, the same network outputs and the same training schedules (learning rate and others), up to rounding error.
-  - **It does not collapse.** DINO can fail by "collapsing": the network gives the same output for every photo, and
-    then learns nothing. We watch the difference between the teacher's and the student's outputs (the KL value),
-    which drops to 0 when this happens. In a 20-epoch test run (an epoch is one pass over the 9,469 Imagenette
-    training photos) it went from 0.78 to 0.28, so the network was still learning. The run took 14 minutes on one GPU.
-  - **After 20 epochs it is not yet better than the untrained network:** on the Oxford-IIIT Pet practice photos it gets
-    CorLoc 43.3% (untrained: 42.1%) and mask IoU 27.9% (untrained: 29.9%). This is expected so early; the full runs in
-    phase 2 are 200 epochs.
+  - **The head, loss and schedules match the DINO authors' public code.** We gave the same random numbers to our code
+    and to theirs, and got the same head outputs, loss and center (from epoch 0 to 199), learning rate, weight decay
+    and teacher momentum, up to rounding error. The crops and the full training step are not compared.
+  - **Our DINO learns something after a 20-epoch test run** (an epoch is one pass over the 9,469 Imagenette training
+    photos; the run took 14 minutes). On the 20-NN category test (task 5) it gets 37.2%, against 31.5% for the
+    untrained network.
+  - **It does not yet localize better than the untrained network:** on the Oxford-IIIT Pet practice photos it gets
+    CorLoc 43.3% (untrained: 42.1%) and mask IoU 27.9% (untrained: 29.9%). This may be because 20 epochs is early; the
+    full runs in phase 2 are 200 epochs.
+- **Problems:**
+  - **Is it collapsing? Not in the 20-epoch test run; we keep watching in phase 2.** The DINO paper names two ways DINO
+    can "collapse" and learn nothing: the teacher puts every photo in the same one group, or spreads every photo evenly
+    over all groups. It watches two numbers:
+    - **KL:** how much the student still differs from the teacher. It falls to 0 in both kinds of collapse.
+    - **Entropy:** how evenly the teacher spreads a photo over the groups. It falls to 0 in the first kind and rises to
+      its maximum, 11.09 for 65,536 groups, in the second.
+
+    In our run the KL fell from 0.78 to 0.28, and the entropy stayed between 9.88 and 10.45. A falling KL could be the
+    start of a collapse, but three things say it is not:
+    - The KL is still far from 0.
+    - The network learned: on the category test it gets 37.2%, against 31.5% for the untrained network.
+    - The KL stayed at about 0.34 from epoch 5 to 13, and fell only in the last 7 epochs. Because the run was planned
+      for 20 epochs, its learning rate falls to almost 0 over epochs 11 to 20, so the student changes less and less and
+      the teacher catches up with it. A 200-epoch run keeps a high learning rate for much longer.
+
+    Only a 200-epoch run can confirm this, and that is task 7 in phase 2. There we watch the KL, and stop the run if it
+    gets close to 0.
 - **Decisions:** we have one GPU instead of the paper's 16, so some settings differ from the DINO paper:
-  - 64 photos per training step (paper: 1,024);
-  - 6 small crops per photo (paper: 10 in its best network, 6 in most of its experiments);
-  - 200 epochs, which take about 2.3 hours (20 epochs took 14 minutes).
+  - 64 photos per training step (paper: 1,024). The paper spreads its 1,024 photos over 16 GPUs, 64 per GPU, so our
+    one GPU handles what each of its GPUs did. More would fit in our GPU's memory, but Imagenette is small: a batch of
+    64 gives 147 training steps per epoch, while a batch of 1,024 would give only 9. A smaller batch costs little: in
+    the paper's test (Table 9, 100 epochs on ImageNet, no small crops) the 20-NN score is 57.9% with a batch of 128 and
+    59.9% with 1,024. The learning rate is scaled with the batch, by the paper's rule (0.0005 × 64 / 256).
+  - 6 small crops per photo (paper: 10 in its best network, 6 in its ablation studies). Fewer crops make each step
+    faster.
+  - 200 epochs, which take about 2.3 hours. With three seeds, DINO with and without small crops, and the supervised
+    network, phase 2 needs about 20 GPU-hours.
 
 ### Task 5: Supervised training, and the category test (Viet)
-- **Did:** the supervised network, which learns to name the category of each Imagenette photo from its label
-  (`scripts/train_supervised.py`). And a category test, which shows whether a network has learned what is in a photo
-  (`vote` and `score_categories` in `scripts/evaluate.py`). It prepares every photo the same way for all networks
-  (`CENTER_CROP` in `src/data.py`). Tests: `tests/test_evaluate.py`.
-- **How it is scored: 20-NN.** The network describes every Imagenette photo with a list of numbers. Each validation
-  photo is given the category that most of its 20 most similar training photos have. The score is the % of validation
-  photos that get their true category. Guessing gives 10%, because there are 10 categories.
+- **Did:**
+  - **The supervised network** (`scripts/train_supervised.py`): the same network with one extra layer that turns its
+    description of the photo into 10 scores, one per Imagenette category. It learns from the labels to give the right
+    category the highest score. Its settings are the usual ones for training this kind of network with labels (from
+    the DeiT paper), with simpler random changes to the photos. Only the network is saved, without the extra layer, so
+    it is scored exactly like the others.
+  - **The category test** (`vote` and `score_categories` in `scripts/evaluate.py`), which shows whether a network has
+    learned what is in a photo without any extra training. Every photo is prepared the same way for all networks:
+    resized and cut to 224×224 pixels around the center (`CENTER_CROP` in `src/data.py`). Tests:
+    `tests/test_evaluate.py`.
+- **How it is scored: 20-NN.** The network describes every Imagenette photo with a list of 384 numbers. Each of the
+  3,925 validation photos looks for the 20 training photos with the most similar description, and takes the category
+  that they vote for; more similar photos get a stronger vote. The score is the % of validation photos that get their
+  true category. Guessing gives 10%, because there are 10 categories. The method and its settings are the DINO paper's.
 - **Checked:**
-  - **The test works:** the official DINO gets 99.1% and the untrained network 31.5%.
-  - **The supervised network learns:** after a 20-epoch test run (2 minutes on one GPU) it names the category of 73.2%
-    of the validation photos correctly, and gets 72.2% on 20-NN. Our DINO after 20 epochs gets 37.2%.
+  - **The test works:** the official DINO gets 99.1%. The untrained network gets 31.5%, well above guessing,
+    probably because colors and textures alone already differ between categories (blue sky behind parachutes, for
+    example).
+  - **The supervised network learns:** after a 20-epoch test run (1.7 minutes) its extra layer names the category of
+    73.2% of the validation photos, and it gets 72.2% on 20-NN. The two are close, so its description of a photo holds
+    what it learned. Our DINO after 20 epochs gets 37.2%.
 - **Decisions:** to be fair, the supervised network gets the same GPU time as our DINO, not the same number of epochs.
-  One supervised epoch is about 8 times faster than one DINO epoch (in DINO the student describes 8 crops of each
-  photo and the teacher 2; the supervised network describes one), so it trains for about 1,700 epochs in the same 2.3 hours.
+  We measured both in the 20-epoch test runs. The first epoch is slower, because it starts up the photo loading, so
+  we use the epochs after it:
+  - DINO: 0.78 minutes for the first epoch, then 0.69 minutes per epoch. 200 epochs take 0.78 + 199 × 0.69 ≈ 139
+    minutes, or 2.3 hours.
+  - Supervised: 0.15 minutes for the first epoch, then 0.081 minutes per epoch, about 8.5 times faster. DINO runs 8
+    crops of each photo through the student and 2 through the teacher, while supervised runs one photo through one
+    network.
+  - In 139 minutes the supervised network trains 1 + (139 − 0.15) / 0.081 ≈ 1,700 epochs.
+
+  Supervised training also scores the validation photos every 20 epochs, which adds a little time but no training.
 
 ### Task 6: Progress report (Tuan)
-- **Did:** a draft of the progress report, with the results above. No code. The LaTeX draft is in
-  `scratch/progress-report/`, which git does not track.
-- **Decisions:** two changes from our proposal:
-  - **One extra DINO experiment instead of three.** We keep only DINO without the small crops, to see whether they help
-    it find objects. The proposal also had DINO without centering (a correction of the teacher's output) and without
-    the teacher. The DINO paper already shows that both fail: without centering the network collapses, and without the
-    slowly updated teacher it does not learn. So we don't repeat them.
-  - **Each network is trained three times**, with different random seeds, using the GPU time saved. Then we can tell a
-    real difference between networks from luck.
+The progress report, with the results above.

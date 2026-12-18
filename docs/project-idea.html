@@ -155,7 +155,7 @@
       <dt>How does it work?</dt>
       <dd>A trained network cuts the photo into small patches and describes each one. TokenCut <b>groups patches with similar descriptions</b>, decides which group is the object, and draws a box around it.</dd>
       <dt>What is it for?</dt>
-      <dd>Finding objects in photos without any labels.</dd>
+      <dd>Localizing objects in photos without any labels.</dd>
       <dt>Why we need it</dt>
       <dd>It is our <b>ruler</b>. The box is only as good as the network’s descriptions. So we keep TokenCut the same, swap the network, and compare the scores.</dd>
     </dl>
@@ -197,8 +197,8 @@
   </div>
   <div class="card">
     <span class="who">Tuan</span>
-    <h3>Step 2: Find the object</h3>
-    <p>Use each network to find the animal in <b>Oxford-IIIT Pet</b> photos: 37 cat and dog breeds, none of them in Imagenette.</p>
+    <h3>Step 2: Localize the object</h3>
+    <p>Use each network to localize the animal in <b>Oxford-IIIT Pet</b> photos: 37 cat and dog breeds, none of them in Imagenette.</p>
     <ul>
       <li><b>Box</b>, from TokenCut: where is the animal?</li>
       <li><b>Mask</b>, from the DINO paper: which patches does the network focus on?</li>

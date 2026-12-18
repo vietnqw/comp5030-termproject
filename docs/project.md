@@ -6,7 +6,7 @@
 This is a **re-implementation project with a research question**. We write two published methods ourselves, then
 use them to test something their papers did not.
 
-**Background.** To teach a computer to find objects in photos, people usually draw a box around every object in
+**Background.** To teach a computer to localize objects in photos, people usually draw a box around every object in
 thousands of images. This is slow and expensive. DINO (Caron et al., 2021) [[1]](#references) trains a neural
 network on images alone, with no boxes and no category names. The network sees different crops of the same photo
 and learns to give them similar descriptions. The authors found something they had not trained for: inside the
@@ -26,12 +26,12 @@ names. One training run takes about 2.3 hours, so we can repeat it several times
 luck.
 
 We then test the network on a different dataset, Oxford-IIIT Pet [[5]](#references): photos of 37 cat and dog
-breeds, where the task is to find the animal. These breeds are **not** part of Imagenette. This is on purpose. We
+breeds, where the task is to localize the animal. These breeds are **not** part of Imagenette. This is on purpose. We
 want to know whether the network has learned what an object looks like in general, not whether it remembers the
 categories it was trained on. To judge the result, we compare our network with one trained with category names, one
 with no training, and the official DINO.
 
-**Why it matters.** If our small DINO can find the animals, then people without large datasets or many GPUs can
+**Why it matters.** If our small DINO can localize the animals, then people without large datasets or many GPUs can
 train a network on their own unlabeled photos and use it to locate objects, with no boxes to draw. If it cannot, we
 learn something useful too: which abilities appear with little data and which ones need large-scale training.
 
@@ -51,7 +51,7 @@ Some settings, such as the batch size, must be smaller to fit one GPU. The metho
 copies of the network, a student and a teacher, look at different crops of the same photo, and the student learns to
 give the same output as the teacher. The teacher is a slow-moving average of the student.
 
-**Step 2. Find the animal in each Oxford-IIIT Pet photo.** The network from step 1 is now fixed. It divides the photo
+**Step 2. Localize the animal in each Oxford-IIIT Pet photo.** The network from step 1 is now fixed. It divides the photo
 into small square patches. We use it in two separate ways, each taken from one of the papers:
 
 | | Comes from | How it works | Result |

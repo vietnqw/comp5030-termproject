@@ -5,14 +5,14 @@ The idea, the method steps and the questions are in [project.md](project.md). Th
 ## 1. Task division
 The project has three steps. Each person owns one.
 
-| | Step 1: Train DINO | Step 2: Find the object | Step 3: Compare the networks |
+| | Step 1: Train DINO | Step 2: Localize the object | Step 3: Compare the networks |
 |---|---|---|---|
 | **Who** | **Phat** | **Tuan** | **Viet** |
-| **Goal** | Get a DINO network trained on a small dataset | Use a network to find the object in a photo, and check if the answer is right | Find out if our DINO is better than the other networks |
+| **Goal** | Get a DINO network trained on a small dataset | Use a network to localize the object in a photo, and check if the answer is right | Find out if our DINO is better than the other networks |
 | **Write code for** | DINO training | TokenCut (box), attention (mask), and the scores for both | Supervised training, the category test (20-NN), and shared code that everyone uses to read the photos and open the four networks |
 | **Train** | Our DINO, with and without small crops | Nothing | The supervised network |
 | **Test** | Short test run: DINO learns and does not collapse | TokenCut matches the paper; then box and mask scores for every network, and for the whole-photo box | Category test (20-NN) for every network: do photos of the same category get similar descriptions? |
-| **Explain** | Do the small crops help? When does DINO start to find objects? | Where does it work, and where does it fail? Cats or dogs? | Which network is best, and is the comparison fair? |
+| **Explain** | Do the small crops help? When does DINO start to localize objects? | Where does it work, and where does it fail? Cats or dogs? | Which network is best, and is the comparison fair? |
 | **Result** | Trained DINO networks | Box and mask scores, example photos | Final table with all scores |
 | **Also coordinates** | Poster | Progress report and final report | Slides, Cheaha jobs, code .zip |
 
@@ -59,7 +59,7 @@ network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11
 
 - Each training is repeated three times with different random seeds, so we can tell a real difference from luck.
 - The untrained network is also scored with three seeds. The official DINO needs only one score.
-- Our DINO is saved every 20 epochs, so Phat can study when it starts to find objects.
+- Our DINO is saved every 20 epochs, so Phat can study when it starts to localize objects.
 - The training needs about 20 GPU-hours in total. DINO takes about 2.3 hours per run, measured in the 20-epoch test run.
 
 ### Phase 3: Explain the results

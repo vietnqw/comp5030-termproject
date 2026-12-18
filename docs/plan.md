@@ -37,48 +37,48 @@ the report, talk and poster.
 ### Phase 1: Re-implement DINO and TokenCut, and check the code
 Until phase 2 we use only the 3,673 Oxford-IIIT Pet photos outside the test split, called **practice photos** here.
 
-| # | Task | Who | Done when | By | Status |
+| # | Task | Who | Files | Done when | Status |
 |---|---|---|---|---|---|
-| 1 | Shared code to read the photos | Viet | All three datasets open with the right number of photos | Fri 18 | done |
-| 2 | **Re-implement TokenCut**, and write the box score | Tuan | Official DINO scores within about 1 point of the paper's 68.8% on VOC07 | Sat 19 | done |
-| 3 | Attention mask and its score; whole-photo box | Tuan | Both are scored on the practice photos | Sat 19 | done |
-| 4 | **Re-implement DINO training** | Phat | With the same inputs, our code gives the same loss and teacher update as the authors' public code. A 20-epoch test run (about 16 minutes) does not collapse, and we know the time per epoch | Sat 19 | to do |
-| 5 | **Progress report** | Tuan collects | Submitted with the results we have by then | **Sat 19, 11:59 PM** | to do |
-| 6 | Supervised training, and the category test (20-NN) | Viet | A short test run learns, and the test works on the official DINO | Sun 20 | to do |
+| 1 | Shared code to read the photos | Viet | `src/data.py`, `src/models.py`, `tests/test_data.py`, `tests/test_models.py` | All three datasets open with the right number of photos | done |
+| 2 | **Re-implement TokenCut**, and write the box score | Tuan | `src/tokencut.py`: `tokencut`, `patches_to_box`; `scripts/evaluate.py`: `find_object`, `box_iou`, `score_objects`; `tests/test_tokencut.py`, `tests/test_evaluate.py` | Official DINO scores within about 1 point of the paper's 68.8% on VOC07 | done |
+| 3 | Attention mask and its score; whole-photo box | Tuan | `src/tokencut.py`: `attention_mask`, `patches_to_pixels`; `scripts/evaluate.py`: `mask_iou`, whole-photo box in `score_objects` | Both are scored on the practice photos | done |
+| 4 | **Re-implement DINO training** | Phat | `src/dino.py`, `scripts/train_dino.py`, `scripts/check_dino.py`, `tests/test_dino.py` | With the same inputs, our code gives the same loss, head output and schedules as the authors' public code. A 20-epoch test run (about 16 minutes) does not collapse, and we know the time per epoch | done |
+| 5 | **Progress report** | Tuan collects | - | Submitted with the results we have by then | to do |
+| 6 | Supervised training, and the category test (20-NN) | Viet | `scripts/train_supervised.py`; `scripts/evaluate.py`: `vote`, `score_categories`; `src/data.py`: `CENTER_CROP` | A short test run learns, and the test works on the official DINO | done |
 
 Task 2 is a check on our own code: the [TokenCut paper](https://arxiv.org/abs/2202.11539) reports 68.8% with the same
 network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11263-009-0275-4)).
 
 ### Phase 2: Train and score
-| # | Task | Who | Runs | GPU-hours | Answers | Status |
-|---|---|---|---|---|---|---|
-| 7 | Train our DINO, 200 epochs | Phat | 3 | about 8 | Main question | to do |
-| 8 | Train the supervised network for the same GPU time | Viet | 3 | about 8 | Main question | to do |
-| 9 | Train our DINO without small crops, 200 epochs | Phat | 3 | about 5 | Question 6 | to do |
-| 10 | Score every network on the test photos, once | Tuan (box, mask), Viet (20-NN) | all networks | under 1 | Questions 1 to 6 | to do |
+| # | Task | Who | Files | Runs | GPU-hours | Answers | Status |
+|---|---|---|---|---|---|---|---|
+| 7 | Train our DINO, 200 epochs | Phat | runs `scripts/train_dino.py`; saves to `scratch/` | 3 | about 8 | Main question | to do |
+| 8 | Train the supervised network for the same GPU time | Viet | runs `scripts/train_supervised.py`; saves to `scratch/` | 3 | about 8 | Main question | to do |
+| 9 | Train our DINO without small crops, 200 epochs | Phat | runs `scripts/train_dino.py --small-crops 0` | 3 | about 5 | Question 6 | to do |
+| 10 | Score every network on the test photos, once | Tuan (box, mask), Viet (20-NN) | runs `scripts/evaluate.py`; saves to `data/results/` | all networks | under 1 | Questions 1 to 6 | to do |
 
 - Each training is repeated three times with different random seeds, so we can tell a real difference from luck.
 - The untrained network is also scored with three seeds. The official DINO needs only one score.
 - Our DINO is saved every 20 epochs, so Phat can study when it starts to find objects.
-- The training needs about 20 GPU-hours in total. These are estimates from earlier runs; task 4 gives the real time.
+- The training needs about 20 GPU-hours in total. DINO takes about 2.3 hours per run, measured in the 20-epoch test run.
 
 ### Phase 3: Explain the results
 No more training. Tables and figures are final on **Sun 27 Dec**.
 
-| # | Task | Who | Status |
-|---|---|---|---|
-| 11 | Final table: is our DINO better than the other networks, and is the difference larger than the spread between runs? | Viet | to do |
-| 12 | Where it works and fails: cats and dogs, small and large animals, example photos | Tuan | to do |
-| 13 | What helps DINO: small crops, and scores during training | Phat | to do |
+| # | Task | Who | Files | Status |
+|---|---|---|---|---|
+| 11 | Final table: is our DINO better than the other networks, and is the difference larger than the spread between runs? | Viet | `scripts/figures.py`: final table | to do |
+| 12 | Where it works and fails: cats and dogs, small and large animals, example photos | Tuan | `scripts/figures.py`: failure analysis and example photos | to do |
+| 13 | What helps DINO: small crops, and scores during training | Phat | `scripts/figures.py`: small-crop comparison and training curves | to do |
 
 ### Phase 4: Write and present
-| Task | Who | By |
-|---|---|---|
-| Report draft with all results | Everyone writes their step, Tuan collects | Thu 31 Dec |
-| Slides and poster ready | Viet (slides), Phat (poster) | Sat 2 Jan |
-| Two timed rehearsals | Everyone | Sun 3 and Mon 4 Jan |
-| **Presentation and poster** | Everyone | **Tue 5 Jan** |
-| **Final report and code .zip** | Tuan (report), Viet (code) | **Sat 9 Jan, 11:59 PM** |
+| Task | Who | Files | By |
+|---|---|---|---|
+| Report draft with all results | Everyone writes their step, Tuan collects | - | Thu 31 Dec |
+| Slides and poster ready | Viet (slides), Phat (poster) | - | Sat 2 Jan |
+| Two timed rehearsals | Everyone | - | Sun 3 and Mon 4 Jan |
+| **Presentation and poster** | Everyone | - | **Tue 5 Jan** |
+| **Final report and code .zip** | Tuan (report), Viet (code) | - | **Sat 9 Jan, 11:59 PM** |
  
 The talk is 15 minutes plus 5 of Q&A, split to match the grading:
 

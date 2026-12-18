@@ -22,7 +22,7 @@ studied this kind of training with 50,000 to 300,000 images [[3]](#references). 
 **What we do.** We write DINO ourselves and train it on one GPU, starting from a network that knows nothing. Our
 training images are Imagenette [[4]](#references), a public subset of ImageNet with 10 easy categories such as
 church, golf ball and garbage truck. We use its whole official training set, 9,469 images, and ignore the category
-names. One training run takes about 2.5 hours, so we can repeat it several times to check that the result is not
+names. One training run takes about 2.3 hours, so we can repeat it several times to check that the result is not
 luck.
 
 We then test the network on a different dataset, Oxford-IIIT Pet [[5]](#references): photos of 37 cat and dog
@@ -45,7 +45,7 @@ contribution is the test at a small scale, not a new algorithm.
 | | DINO paper | Ours |
 |---|---|---|
 | Training photos | ImageNet, about 1.3 million | Imagenette, 9,469 |
-| Compute | 16 GPUs, about 3 days | 1 GPU, about 2.5 hours |
+| Compute | 16 GPUs, about 3 days | 1 GPU, about 2.3 hours |
 
 Some settings, such as the batch size, must be smaller to fit one GPU. The method in the paper works like this: two
 copies of the network, a student and a teacher, look at different crops of the same photo, and the student learns to

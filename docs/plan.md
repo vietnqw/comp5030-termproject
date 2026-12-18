@@ -43,8 +43,8 @@ Until phase 2 we use only the 3,673 Oxford-IIIT Pet photos outside the test spli
 | 2 | **Re-implement TokenCut**, and write the box score | Tuan | `src/tokencut.py`: `tokencut`, `patches_to_box`; `scripts/evaluate.py`: `find_object`, `box_iou`, `score_objects`; `tests/test_tokencut.py`, `tests/test_evaluate.py` | Official DINO scores within about 1 point of the paper's 68.8% on VOC07 | done |
 | 3 | Attention mask and its score; whole-photo box | Tuan | `src/tokencut.py`: `attention_mask`, `patches_to_pixels`; `scripts/evaluate.py`: `mask_iou`, whole-photo box in `score_objects` | Both are scored on the practice photos | done |
 | 4 | **Re-implement DINO training** | Phat | `src/dino.py`, `scripts/train_dino.py`, `scripts/check_dino.py`, `tests/test_dino.py` | With the same inputs, our code gives the same loss, head output and schedules as the authors' public code. A 20-epoch test run (about 16 minutes) does not collapse, and we know the time per epoch | done |
-| 5 | **Progress report** | Tuan collects | - | Submitted with the results we have by then | to do |
-| 6 | Supervised training, and the category test (20-NN) | Viet | `scripts/train_supervised.py`; `scripts/evaluate.py`: `vote`, `score_categories`; `src/data.py`: `CENTER_CROP` | A short test run learns, and the test works on the official DINO | done |
+| 5 | Supervised training, and the category test (20-NN) | Viet | `scripts/train_supervised.py`; `scripts/evaluate.py`: `vote`, `score_categories`; `src/data.py`: `CENTER_CROP` | A short test run learns, and the test works on the official DINO | done |
+| 6 | **Progress report** | Tuan collects | - | Submitted with the results we have by then | to do |
 
 Task 2 is a check on our own code: the [TokenCut paper](https://arxiv.org/abs/2202.11539) reports 68.8% with the same
 network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11263-009-0275-4)).

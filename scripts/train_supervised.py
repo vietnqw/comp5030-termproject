@@ -1,6 +1,6 @@
 """Train the supervised network: the same photos and architecture as our DINO, but with category names.
 
-python -m scripts.train_supervised --seed 0 --epochs 1100 --out scratch/supervised_s0
+python -m scripts.train_supervised --seed 0 --epochs 1700 --out scratch/supervised_s0
 """
 import argparse
 import json

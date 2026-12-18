@@ -52,10 +52,10 @@ network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11
 ### Phase 2: Train and score
 | # | Task | Who | Files | Runs | GPU-hours | Answers | Status |
 |---|---|---|---|---|---|---|---|
-| 7 | Train our DINO, 200 epochs | Phat | runs `scripts/train_dino.py`; saves to `scratch/` | 3 | about 8 | Main question | to do |
-| 8 | Train the supervised network for the same GPU time | Viet | runs `scripts/train_supervised.py`; saves to `scratch/` | 3 | about 8 | Main question | to do |
-| 9 | Train our DINO without small crops, 200 epochs | Phat | runs `scripts/train_dino.py --small-crops 0` | 3 | about 5 | Question 6 | to do |
-| 10 | Score every network on the test photos, once | Tuan (box, mask), Viet (20-NN) | runs `scripts/evaluate.py`; saves to `data/results/` | all networks | under 1 | Questions 1 to 6 | to do |
+| 7 | Train our DINO, 200 epochs | Phat | runs `scripts/train_dino.py`; saves to `scratch/` | 3 | about 8 | Main question | in progress |
+| 8 | Train the supervised network for the same GPU time | Viet | runs `scripts/train_supervised.py`; saves to `scratch/` | 3 | about 8 | Main question | in progress |
+| 9 | Train our DINO without small crops, 200 epochs | Phat | runs `scripts/train_dino.py --small-crops 0` | 3 | about 5 | Question 6 | in progress |
+| 10 | Score every network on the test photos, once | Tuan (box, mask), Viet (20-NN) | runs `scripts/evaluate.py`; saves to `data/results/` | all networks | under 1 | Questions 1 to 6 | in progress |
 
 - Each training is repeated three times with different random seeds, so we can tell a real difference from luck.
 - The untrained network is also scored with three seeds. The official DINO needs only one score.

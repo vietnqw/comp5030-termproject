@@ -195,3 +195,75 @@ Two changes from our proposal, decided in this phase:
 
 ### Task 6: Progress report (Tuan)
 The progress report, with the results above.
+
+## Phase 2: Train and score
+Every training run below used one NVIDIA A100 80GB GPU on Cheaha. Each kind of network is trained three times, with
+random seeds 0, 1 and 2. The seed sets the random starting weights and the random choices during training (photo
+order, crops), so the three runs differ only by luck.
+
+### Task 7: Train our DINO, 200 epochs (Phat)
+- **Did:** three runs of `scripts/train_dino.py` (seeds 0, 1, 2), with the settings of task 4: 200 epochs, 64 photos
+  per step, 2 large and 6 small crops per photo. Each run saves the teacher network every 20 epochs
+  (`scratch/dino_s0/epoch_020.pth` and so on, for task 13), the last one as `final.pth` (scored in task 10), and writes
+  its loss, KL and entropy for every epoch in `log.jsonl`.
+- **Checked:**
+  - **Time:** 139.5, 138.1 and 140.8 minutes, as planned in task 5 (139 minutes).
+  - **No collapse.** This answers the open question of task 4. In all three runs the KL is lowest at epoch 6 (0.31 to
+    0.33), then rises: about 0.41 at epoch 20, 0.47 at epoch 50, 0.62 at epoch 100 and 0.65 at epoch 200. The entropy
+    falls from 10.2 at epoch 1 to 8.0 or 8.1 at epoch 200, far from both collapse values (0 and 11.09): the teacher
+    puts each photo into fewer of its groups, but not every photo into the same one. In the 20-epoch test run of task 4
+    the KL fell to 0.28 at epoch 20; here, with the learning rate still high at epoch 20, it is 0.41 and rising. So
+    that fall came from the learning rate going to 0, as we thought.
+
+### Task 8: Train the supervised network for the same GPU time (Viet)
+- **Did:** three runs of `scripts/train_supervised.py --epochs 1700` (seeds 0, 1, 2), with the settings of task 5 and
+  128 photos per step. 1,700 epochs is the number that task 5 computed to take the same time as 200 epochs of our DINO.
+- **Checked:**
+  - **Time:** 147.0, 146.3 and 147.9 minutes, 7 to 8 minutes (about 5%) more than our DINO. An epoch took 0.086
+    minutes instead of the 0.081 measured in the 20-epoch test run. The difference is small, so we keep the runs.
+  - **It learns its task well:** its extra layer names the category of 87.3%, 87.1% and 87.2% of the 3,925 Imagenette
+    validation photos at the end. Most of this comes early: about 68% at epoch 20, 82% at epoch 200 and 86% at epoch
+    1,000. It stays between 87.0% and 87.4% over the last 60 epochs, so it does not get worse from training this long.
+
+### Task 9: Train our DINO without small crops, 200 epochs (Phat)
+- **Did:** three runs of `scripts/train_dino.py --small-crops 0` (seeds 0, 1, 2): each photo gives only the 2 large
+  crops. Everything else is as in task 7, including the number of epochs, so the two differ only by the small crops.
+- **Checked:**
+  - **Time:** 71.9, 70.3 and 71.7 minutes, half of our DINO with small crops: the 6 small crops cost as much time as the
+    2 large ones. The 3 runs took 3.6 GPU-hours, under the 5 planned.
+  - **No collapse:** the KL is lowest at epoch 33 to 35 (0.34 to 0.35) and ends at 0.52 or 0.53. The entropy falls
+    from 10.2 to 7.6.
+
+### Task 10: Score every network on the test photos, once (Tuan: box and mask, Viet: 20-NN)
+- **Did:** `scripts/evaluate.py` scored 13 networks: the official DINO, the untrained network with seeds 0, 1 and 2
+  (three different sets of random weights), and the last saved network (`final.pth`) of each of the 9 runs of tasks 7
+  to 9. Box and mask on the 3,662 Oxford-IIIT Pet test photos, 20-NN on the 3,925 Imagenette validation photos. The
+  scores of each network are in `data/results/test/<network>.json` and `data/results/imagenette/<network>.json`, with
+  the result for every photo.
+- **Results:** the mean over the 3 seeds, ± the spread (standard deviation) between them. For the official DINO there
+  is one network, so no spread.
+
+  | | TokenCut box: CorLoc | cats | dogs | Attention mask: mask IoU | 20-NN |
+  |---|---|---|---|---|---|
+  | official DINO | 95.8% | 93.7% | 96.9% | 55.9% | 99.1% |
+  | our DINO | 48.8 ± 3.7% | 53.1 ± 1.2% | 46.8 ± 4.9% | 30.2 ± 7.1% | 81.4 ± 0.4% |
+  | our DINO without small crops | 49.0 ± 1.0% | 53.2 ± 2.6% | 47.0 ± 0.3% | 26.9 ± 3.6% | 68.9 ± 0.6% |
+  | supervised | 46.4 ± 1.6% | 48.7 ± 0.8% | 45.3 ± 2.7% | 30.2 ± 2.6% | 87.4 ± 0.1% |
+  | untrained | 43.4 ± 0.2% | 47.1 ± 0.8% | 41.7 ± 0.2% | 28.2 ± 2.3% | 31.9 ± 0.4% |
+  | box around the whole photo | 53.4% | - | - | - | - |
+
+- **Checked:**
+  - The official DINO and the box around the whole photo score about the same on the test photos as on the practice
+    photos (task 3): CorLoc 95.8% against 96.0%, and 53.4% against 54.2%. The untrained network with seed 0 gets 20-NN
+    31.5%, as in task 5.
+- **What the numbers show** (the final comparison, with the spread, is task 11):
+  - **Our DINO learned to tell the Imagenette categories apart:** 20-NN 81.4%, against 31.9% untrained. The supervised
+    network, which learns from the labels, gets 87.4%.
+  - **But its boxes are not better than a box around the whole photo:** CorLoc 48.8%, below 53.4% in all three runs
+    (52.8%, 48.1% and 45.5%). It is above the untrained network (43.4%), and so is the supervised network (46.4%).
+  - **Its masks are no better than the untrained network's:** mask IoU 30.2%, against 28.2% untrained, and the spread
+    between its runs is large: 38.3%, 26.7% and 25.5%.
+  - **The small crops help the 20-NN score but not the box:** 81.4% against 68.9% on 20-NN, and 48.8% against 49.0% on
+    CorLoc.
+  - To confirm in phase 3: why our DINO's boxes and masks are poor although it tells categories apart (Tuan, task 12),
+    and whether its saved networks localize better at some epoch (Phat, task 13).

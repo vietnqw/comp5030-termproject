@@ -267,3 +267,35 @@ order, crops), so the three runs differ only by luck.
     CorLoc.
   - To confirm in phase 3: why our DINO's boxes and masks are poor although it tells categories apart (Tuan, task 12),
     and whether its saved networks localize better at some epoch (Phat, task 13).
+
+## Improve our DINO
+Phase 2 showed that our DINO tells the Imagenette categories apart but does not localize the animals. Here we look for
+the cause and test a fix.
+
+### Task 14: Find out why our DINO does not localize
+- **Did:** `scripts/diagnose.py` scores one network on the first 1,000 Oxford-IIIT Pet practice photos, at each of
+  its 12 blocks (layers) instead of only the last. For each block it gives the TokenCut CorLoc with that block's
+  keys, the attention-mask IoU with that block's attention, and a new number, the **attention on the animal**: the
+  share of the class token's attention (heads averaged) that falls on animal pixels, divided by the share of the
+  photo that the animal covers. 1 means the attention ignores where the animal is; 2 means it is twice as dense on the
+  animal as elsewhere. For the last block it also measures whether one patch takes most of the attention, as the
+  artifact tokens of Darcet et al. (2024) do. We scored the official DINO, the untrained network, our DINO (seeds 0,
+  1, 2, and seed 0 at epochs 20, 60, 100 and 140), our DINO without small crops and the supervised network (seed 0).
+  Scoring is not timed, so these runs used P100 GPUs, which were free.
+- **Checked:**
+  - **The official DINO localizes in its deeper blocks only:** CorLoc 43% at block 1, 66% at block 4, 82% at block 8
+    and 97% at block 12; the attention on the animal grows from 1.0 to 2.9.
+  - **No block of our DINO localizes:** its best block gets 56.5%, 55.9% and 54.8% (seeds 0, 1, 2), about the
+    whole-photo box. Its attention on the animal in the last block is 1.45, 1.24 and 1.15, and never above 1.45 in
+    any block. The supervised network is similar (1.2 to 1.6), and the untrained network gets 1.00. So using another
+    block would not help: the network itself does not separate the animal from the background.
+  - **More training helps slowly:** for seed 0 at epochs 20, 60, 100, 140 and 200, the last block's attention on the
+    animal is 1.05, 1.32, 1.39, 1.44 and 1.45, its mask IoU 27%, 31%, 34%, 37% and 39%, and its CorLoc 40%, 46%,
+    52%, 53% and 54%. It still rises at the end, but slowly, and the learning rate there is near 0.
+  - **The photo size is not the cause:** with photos shrunk to 224 pixels (the training size) instead of 480, our DINO
+    and the official DINO score about the same as before (last block CorLoc 52.8% and 96.0%).
+  - **No artifact tokens:** the patch with the most attention holds 0.9% to 2.5% of it in our networks.
+- **Decisions:** the cause looks like what DINO's loss trains: only the class token, which can tell Imagenette
+  categories apart from background and texture (even the untrained network gets 31.9% on 20-NN). Nothing trains the
+  patches to tell object from background. We therefore add a loss that trains every patch (task 15). Training longer
+  also helps a little, so the fix must be compared with a longer-trained DINO, not only with ours (task 16).

@@ -62,6 +62,16 @@ network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11
 - Our DINO is saved every 20 epochs, so Phat can study when it starts to localize objects.
 - The training needs about 20 GPU-hours in total. DINO takes about 2.3 hours per run, measured in the 20-epoch test run.
 
+### Improve our DINO (branch `improve`)
+Our DINO separates the Imagenette categories but does not localize the animals. We find out why and test a fix, with
+the same rules: decisions on the practice photos, the test photos scored once, 3 seeds. Owners are decided later.
+
+| # | Task | Files | Status |
+|---|---|---|---|
+| 14 | Find out why our DINO does not localize: layer by layer, during training, at another photo size | `scripts/diagnose.py` | done |
+| 15 | Add iBOT's masked patch loss, which trains every patch and not only the class token | `src/dino.py`, `scripts/train_dino.py --patch-loss` | in progress |
+| 16 | Train it with 3 seeds, with a control for its extra training time, and score once on the test photos | runs `scripts/train_dino.py`, `scripts/evaluate.py` | to do |
+
 ### Phase 3: Explain the results
 No more training. Tables and figures are final on **Sun 27 Dec**.
 

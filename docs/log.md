@@ -322,6 +322,13 @@ the cause and test a fix.
     the sky, a truck on a road). The animal cannot explain this, because the official DINO, which follows the
     animal, follows the top-bottom position only at 0.14. These patterns are related (a dark animal on a light
     background), so the table describes the failure; it does not prove its cause.
+  - **But position does not take a larger part of our keys.** With every photo squeezed to 224 × 224, we average the
+    last block's keys over the 1,000 photos at each of the 196 positions: this is the part of a key that every photo
+    shares at that position. It holds 11.7%, 11.9% and 12.7% of the keys' variance in our DINO (seeds 0, 1, 2) and
+    14.3% in the official DINO, so a position code does not drown out the object. Its shape differs: in the official
+    DINO, rows (top-bottom) and columns (left-right) hold about equal parts (7.3% and 5.6%), while in ours rows hold
+    9.2% to 9.8% and columns only 2.1% to 2.6%. Our network encodes the height in the photo, as the split above
+    suggests. Without small crops this shared part almost disappears (2.3%), and the supervised network has 5.4%.
   - **TokenCut's link limit of 0.2 suits our networks:** it links 39% to 45% of patch pairs in our DINO, and 44% in the
     official DINO, so the graph is neither empty nor full.
   - **The small crops help the patches:** without them, the classifier's AUC is 0.88 instead of 0.94, although CorLoc
@@ -335,4 +342,5 @@ the cause and test a fix.
   (2021, arXiv 2112.10740) found that pre-training by restoring hidden parts of a photo is "more robust to the type
   and size of the pre-training data" than methods that compare whole-photo descriptions, as DINO does. They did not
   test iBOT, which combines both, so this is a reason to try it, not evidence that it works here. Because the loss also costs time,
-  it is compared with our DINO trained for the same GPU time (task 16).
+  it is compared with our DINO trained for the same GPU time (task 16). We do not try a fix aimed at position: the
+  share of the keys that position explains is not larger in our DINO than in the official one.

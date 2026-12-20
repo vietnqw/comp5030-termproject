@@ -13,7 +13,7 @@ def split_vector(keys):
     edges = torch.where(keys @ keys.T > 0.2, 1.0, 1e-5).double()
     # Normalized cut: solve (D - E) x = lambda D x through the equivalent symmetric problem.
     scale = edges.sum(1).rsqrt()
-    laplacian = torch.eye(h * w, dtype=edges.dtype, device=edges.device) - scale[:, None] * edges * scale
+    laplacian = torch.eye(len(keys), dtype=edges.dtype, device=edges.device) - scale[:, None] * edges * scale
     return torch.linalg.eigh(laplacian).eigenvectors[:, 1] * scale
 
 

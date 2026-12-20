@@ -145,7 +145,7 @@ def main():
 
     def corloc(rows, keep=None):
         rows = rows if keep is None else [r for r, k in zip(rows, keep) if k]
-        return 100 * sum(rows) / len(rows)
+        return 100 * sum(rows) / len(rows) if rows else float("nan")
 
     margins, leans = torch.tensor(margins), torch.tensor(leans)
     scores = {"encoder": args.encoder, "photos": len(photos), "max_side": args.max_side,

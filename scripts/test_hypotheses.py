@@ -92,8 +92,11 @@ def main():
         return box_iou(patches_to_box(tokencut(keys, h, w), height, width), answer).item() >= 0.5
 
     # First pass: the directions the class token's queries use in each head (95% of their energy, over all photos).
-    queries = torch.stack([last_block(vit, prepared(p, m)[0][None].cuda())[1]
-                           for p, m, _, _ in DataLoader(photos, batch_size=None, num_workers=8)])
+    queries = []
+    for photo, mask, _, _ in DataLoader(photos, batch_size=None, num_workers=8):
+        photo, _ = prepared(photo, mask)
+        queries.append(last_block(vit, F.pad(photo, (0, -photo.shape[2] % PATCH, 0, -photo.shape[1] % PATCH))[None].cuda())[1])
+    queries = torch.stack(queries)
     heads = vit.blocks[-1].attn.num_heads
     bases, ranks = [], []
     for q in queries.reshape(len(queries), heads, -1).unbind(1):

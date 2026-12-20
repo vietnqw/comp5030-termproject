@@ -101,13 +101,17 @@ class PatchLoss(nn.Module):
         self.register_buffer("center", torch.zeros(1, 1, out_dim))
 
     def forward(self, student, teacher, masks, teacher_temp):
-        """student, teacher: [B, h*w, out_dim] for the same crops; masks: [B, h*w], True where hidden."""
+        """student, teacher: [B, h*w, out_dim] for the same crops; masks: [B, h*w], True where hidden.
+
+        Returns the loss and the teacher's entropy, to watch for collapse as with the class token.
+        """
         q = F.softmax((teacher - self.center) / teacher_temp, dim=-1)
         loss = -(q * F.log_softmax(student / 0.1, dim=-1)).sum(-1)
         # Average over the hidden patches of each crop, then over crops; crops with none hidden count as 0.
         loss = ((loss * masks).sum(1) / masks.sum(1).clamp(min=1)).mean()
         self.center = 0.9 * self.center + 0.1 * teacher.mean((0, 1), keepdim=True)
-        return loss
+        entropy = -(q * q.clamp(min=1e-30).log()).sum(-1).mean()
+        return loss, entropy
 
 
 @torch.no_grad()

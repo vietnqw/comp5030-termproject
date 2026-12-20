@@ -55,5 +55,6 @@ def test_patch_loss_averages_hidden_patches_per_crop():
     masks = torch.tensor([[True, False, True], [False, False, False]])
     loss_fn = PatchLoss(5)
     each = -((teacher / 0.04).softmax(-1) * (student / 0.1).log_softmax(-1)).sum(-1)
-    assert torch.allclose(loss_fn(student, teacher, masks, 0.04), (each[0, 0] + each[0, 2]) / 2 / 2)
+    loss, _ = loss_fn(student, teacher, masks, 0.04)
+    assert torch.allclose(loss, (each[0, 0] + each[0, 2]) / 2 / 2)
     assert torch.allclose(loss_fn.center, 0.1 * teacher.mean((0, 1)))

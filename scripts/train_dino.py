@@ -63,7 +63,7 @@ def main():
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(args.epochs):
         teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
-        sums = torch.zeros(3, device="cuda")
+        sums = torch.zeros(4, device="cuda")
         for i, (crops, _) in enumerate(loader):
             step = epoch * len(loader) + i
             lr = LR * step / (warmup - 1) if step < warmup else cosine(LR, 1e-6, (step - warmup) / (total - warmup))
@@ -72,7 +72,7 @@ def main():
             optimizer.param_groups[0]["weight_decay"] = cosine(0.04, 0.4, step / total)
 
             large = torch.cat(crops[:2]).cuda(non_blocking=True)
-            patch_loss = torch.zeros((), device="cuda")
+            patch_loss = patch_entropy = torch.zeros((), device="cuda")
             with torch.autocast("cuda", torch.bfloat16):
                 if args.patch_loss:
                     # Only the student's large crops have hidden patches, as in iBOT.
@@ -81,7 +81,7 @@ def main():
                     student_tokens = masked_tokens(student["vit"], large, student["mask_token"][0], masks)
                     teacher_out = teacher["head"](teacher_tokens[:, 0])
                     features = [student_tokens[:, 0]]
-                    patch_loss = patch_loss_fn(student["patch_head"](student_tokens[:, 1:]).float(),
+                    patch_loss, patch_entropy = patch_loss_fn(student["patch_head"](student_tokens[:, 1:]).float(),
                                                teacher["patch_head"](teacher_tokens[:, 1:]).float(),
                                                masks.flatten(1), teacher_temp)
                 else:
@@ -104,12 +104,13 @@ def main():
                     student[name].last.weight.grad = None
             optimizer.step()
             update_teacher(student, teacher, cosine(0.996, 1.0, step / total))
-            sums += torch.stack([loss.detach() - patch_loss.detach(), entropy, patch_loss.detach()])
+            sums += torch.stack([loss.detach() - patch_loss.detach(), entropy, patch_loss.detach(), patch_entropy])
 
-        loss, entropy, patch_loss = (sums / len(loader)).tolist()
+        loss, entropy, patch_loss, patch_entropy = (sums / len(loader)).tolist()
         # Collapse: the student matches the teacher perfectly (kl near 0) because all outputs are the same.
+        # patch_loss counts crops with no hidden patch as 0, so it is about half the loss of a masked crop.
         log(epoch=epoch + 1, loss=loss, teacher_entropy=entropy, kl=loss - entropy, patch_loss=patch_loss,
-            minutes=(time.time() - start) / 60)
+            patch_teacher_entropy=patch_entropy, minutes=(time.time() - start) / 60)
         if (epoch + 1) % 20 == 0:
             torch.save(teacher["vit"].state_dict(), args.out / f"epoch_{epoch + 1:03d}.pth")
     torch.save(teacher["vit"].state_dict(), args.out / "final.pth")

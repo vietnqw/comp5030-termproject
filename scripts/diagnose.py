@@ -1,9 +1,11 @@
 """Why does a network fail to localize? Scores on the Oxford-IIIT Pet practice photos, layer by layer.
 
 python -m scripts.diagnose scratch/dino_s0/final.pth --name dino_s0
-For each block: TokenCut CorLoc with that block's keys, attention-mask IoU, and how much of the class token's
-attention falls on the animal. For the last block: is the attention the same for every photo (a position bias),
-and does one patch take most of it (an artifact token).
+For each block: TokenCut CorLoc with that block's keys, attention-mask IoU, how much of the class token's
+attention falls on the animal, and how well a linear classifier tells animal from background patches by their keys
+(fit on the first half of the photos, scored on the second). For the last block: is the attention the same for every
+photo (a position bias), does one patch take most of it (an artifact token), how many patch pairs TokenCut links,
+and how large its boxes are compared with the correct boxes.
 """
 import argparse
 import json
@@ -40,6 +42,29 @@ def encode_all(vit, images):
     return out
 
 
+def probe_auc(keys, labels, n_fit):
+    """Fit logistic regression on the first n_fit rows, return the AUC on the rest (1 = perfect, 0.5 = chance)."""
+    mean, std = keys[:n_fit].mean(0), keys[:n_fit].std(0) + 1e-6
+    x = ((keys - mean) / std).cuda()
+    y = labels.float().cuda()
+    linear = torch.nn.Linear(x.shape[1], 1).cuda()
+    optimizer = torch.optim.LBFGS(linear.parameters(), max_iter=200)
+
+    def closure():
+        optimizer.zero_grad()
+        loss = F.binary_cross_entropy_with_logits(linear(x[:n_fit])[:, 0], y[:n_fit]) + 1e-3 * linear.weight.square().sum()
+        loss.backward()
+        return loss
+    optimizer.step(closure)
+    with torch.no_grad():
+        score = linear(x[n_fit:])[:, 0]
+    # AUC: the chance that a random animal patch scores higher than a random background patch.
+    ranks = score.argsort().argsort().float() + 1
+    positive = y[n_fit:].bool()
+    n_pos, n_neg = positive.sum(), (~positive).sum()
+    return ((ranks[positive].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)).item()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("encoder")
@@ -53,8 +78,9 @@ def main():
     photos = Subset(OxfordPet("trainval"), range(args.n))
     n_blocks = len(vit.blocks)
     hits, mask_ious, on_animal = torch.zeros(n_blocks), torch.zeros(n_blocks), torch.zeros(n_blocks)
-    fixed_maps, top_patch = [], []
-    for photo, mask, _, _ in DataLoader(photos, batch_size=None, num_workers=8):
+    fixed_maps, top_patch, linked, box_area = [], [], [], []
+    probe_keys, probe_labels, probe_rows = [[] for _ in range(n_blocks)], [], []
+    for index, (photo, mask, _, _) in enumerate( DataLoader(photos, batch_size=None, num_workers=8)):
         scale = min(1, args.max_side / max(photo.shape[1:]))
         if scale < 1:
             size = [round(s * scale) for s in photo.shape[1:]]
@@ -68,13 +94,22 @@ def main():
         # Share of each patch that shows the animal, to measure where the attention goes.
         animal = F.pad((mask == ANIMAL).float(), (0, -width % PATCH, 0, -height % PATCH))
         animal_patches = F.avg_pool2d(animal[None], PATCH)[0]
+        # For the probe: up to 64 random patches that are clearly animal or clearly background.
+        sure = ((animal_patches > 0.75) | (animal_patches < 0.25)).flatten().nonzero()[:, 0]
+        chosen = sure[torch.randperm(len(sure))[:64]]
+        probe_labels.append(animal_patches.flatten()[chosen] > 0.5)
+        probe_rows.append(torch.full((len(chosen),), index))
         for i, (keys, attn) in enumerate(layers):
+            probe_keys[i].append(keys[chosen.cuda()].cpu())
             box = patches_to_box(tokencut(keys, *attn.shape[-2:]), height, width)
             hits[i] += box_iou(box, answer).item() >= 0.5
             mask_ious[i] += mask_iou(patches_to_pixels(attention_mask(attn).cpu(), height, width), mask)
             mean = attn.mean(0).cpu()
             # 1 means attention spreads like the animal's area; above 1 means it focuses on the animal.
             on_animal[i] += (mean * animal_patches).sum() / mean.sum() / animal_patches.mean()
+        normed = F.normalize(layers[-1][0], dim=-1)
+        linked.append(((normed @ normed.T) > 0.2).float().mean().item())
+        box_area.append(((box[2:] - box[:2]).prod() / (answer[0, 2:] - answer[0, :2]).prod()).item())
         last = layers[-1][1].mean(0)
         top_patch.append((last.max() / last.sum()).item())
         fixed_maps.append(F.interpolate(last[None, None], (14, 14), mode="bilinear")[0, 0].flatten().cpu())
@@ -83,10 +118,14 @@ def main():
     # Cosine similarity of each photo's map with the average map: near 1 if attention depends on position only.
     position_bias = F.cosine_similarity(maps, maps.mean(0, keepdim=True)).mean().item()
     n = len(photos)
+    labels, rows = torch.cat(probe_labels), torch.cat(probe_rows)
+    n_fit = int((rows < n // 2).sum())  # photos in the first half fit the probe, the rest score it
+    auc = [probe_auc(torch.cat(keys), labels, n_fit) for keys in probe_keys]
     scores = {"encoder": args.encoder, "photos": n, "max_side": args.max_side,
               "corloc": (100 * hits / n).tolist(), "mask_iou": (100 * mask_ious / n).tolist(),
               "attention_on_animal": (on_animal / n).tolist(),
-              "position_bias": position_bias, "top_patch_share": sum(top_patch) / n}
+              "probe_auc": auc, "position_bias": position_bias, "top_patch_share": sum(top_patch) / n,
+              "linked_pairs": sum(linked) / n, "box_area_ratio_median": torch.tensor(box_area).median().item()}
     print(args.name, json.dumps({k: [round(x, 2) for x in v] if isinstance(v, list) else v for k, v in scores.items()}))
     out = Path("data/results/diagnose") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

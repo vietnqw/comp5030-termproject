@@ -3,8 +3,8 @@
 python -m scripts.test_hypotheses scratch/dino_s0/final.pth --name dino_s0
 - nuisance_removed: TokenCut CorLoc after taking out of each photo's keys the part that a least-squares fit on the
   patches' brightness, row (top-bottom), column (left-right, a control) or brightness and row explains. Uses no labels.
-- object_margin: in each photo, the keys' variance along the animal direction divided by the largest variance in any
-  direction across it (median over photos). TokenCut's split tends to follow the largest direction.
+- object_margin: in each photo, the variance of the keys that the animal/background split explains, divided by the
+  largest variance in one direction left inside the two groups (median over photos). TokenCut follows the largest.
 - query_span: TokenCut CorLoc with the keys kept only along the directions the class token's queries use.
 - cls_animal_minus_background: cosine of each photo's class token with that of its animal alone, minus with that of
   its background alone (the rest grey). Above 0: the photo's description rests more on the animal.
@@ -51,13 +51,13 @@ def remove_fit(keys, patterns):
 
 
 def object_margin(keys, animal):
-    """keys: [n, dim], animal: [n] bool. Variance along the animal direction / largest variance across it."""
+    """keys: [n, dim], animal: [n] bool. The variance that the animal/background split explains, divided by the
+    largest variance in one direction of what is left inside the two groups."""
     x = F.normalize(keys.double(), dim=-1)
-    x = x - x.mean(0)
-    u = F.normalize(x[animal].mean(0) - x[~animal].mean(0), dim=0)
-    along = x @ u
-    across = x - along[:, None] * u
-    return (along.square().mean() / (torch.linalg.svdvals(across)[0].square() / len(x))).item()
+    means = torch.where(animal[:, None], x[animal].mean(0), x[~animal].mean(0))
+    share = animal.double().mean()
+    between = share * (1 - share) * (x[animal].mean(0) - x[~animal].mean(0)).square().sum()
+    return (between / (torch.linalg.svdvals(x - means)[0].square() / len(x))).item()
 
 
 def jitter(photo):

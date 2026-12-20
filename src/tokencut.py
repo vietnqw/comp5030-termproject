@@ -6,15 +6,20 @@ from scipy.ndimage import label
 from src.models import PATCH
 
 
-def tokencut(keys, h, w):
-    """TokenCut (Wang et al., 2022, Sec. 3). keys: [h*w, dim] patch keys. Returns the object's patches, [h, w] bool."""
+def split_vector(keys):
+    """The vector that TokenCut splits the patches by. keys: [h*w, dim] patch keys. Returns [h*w]."""
     keys = F.normalize(keys.double(), dim=-1)
     # Connect patches whose similarity is above 0.2. The small value keeps the graph connected.
     edges = torch.where(keys @ keys.T > 0.2, 1.0, 1e-5).double()
     # Normalized cut: solve (D - E) x = lambda D x through the equivalent symmetric problem.
     scale = edges.sum(1).rsqrt()
     laplacian = torch.eye(h * w, dtype=edges.dtype, device=edges.device) - scale[:, None] * edges * scale
-    second = torch.linalg.eigh(laplacian).eigenvectors[:, 1] * scale
+    return torch.linalg.eigh(laplacian).eigenvectors[:, 1] * scale
+
+
+def tokencut(keys, h, w):
+    """TokenCut (Wang et al., 2022, Sec. 3). keys: [h*w, dim] patch keys. Returns the object's patches, [h, w] bool."""
+    second = split_vector(keys)
     # The object is the side that holds the most extreme patch.
     group = second > second.mean()
     seed = second.abs().argmax().item()

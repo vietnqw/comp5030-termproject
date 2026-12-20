@@ -5,7 +5,8 @@ For each block: TokenCut CorLoc with that block's keys, attention-mask IoU, how 
 attention falls on the animal, and how well a linear classifier tells animal from background patches by their keys
 (fit on the first half of the photos, scored on the second). For the last block: is the attention the same for every
 photo (a position bias), does one patch take most of it (an artifact token), how many patch pairs TokenCut links,
-and how large its boxes are compared with the correct boxes.
+how large its boxes are compared with the correct boxes, and what TokenCut's split follows: its correlation with
+where the animal is, with the brightness of each patch and with its position.
 """
 import argparse
 import json
@@ -17,7 +18,7 @@ from torch.utils.data import DataLoader, Subset
 
 from src.data import ANIMAL, OxfordPet
 from src.models import PATCH, load_encoder
-from src.tokencut import attention_mask, patches_to_box, patches_to_pixels, tokencut
+from src.tokencut import attention_mask, patches_to_box, patches_to_pixels, split_vector, tokencut
 from scripts.evaluate import box_iou, mask_iou
 
 
@@ -78,7 +79,7 @@ def main():
     photos = Subset(OxfordPet("trainval"), range(args.n))
     n_blocks = len(vit.blocks)
     hits, mask_ious, on_animal = torch.zeros(n_blocks), torch.zeros(n_blocks), torch.zeros(n_blocks)
-    fixed_maps, top_patch, linked, box_area = [], [], [], []
+    fixed_maps, top_patch, linked, box_area, follows = [], [], [], [], []
     probe_keys, probe_labels, probe_rows = [[] for _ in range(n_blocks)], [], []
     for index, (photo, mask, _, _) in enumerate( DataLoader(photos, batch_size=None, num_workers=8)):
         scale = min(1, args.max_side / max(photo.shape[1:]))
@@ -109,6 +110,13 @@ def main():
             on_animal[i] += (mean * animal_patches).sum() / mean.sum() / animal_patches.mean()
         normed = F.normalize(layers[-1][0], dim=-1)
         linked.append(((normed @ normed.T) > 0.2).float().mean().item())
+        h, w = animal_patches.shape
+        ys, xs = torch.meshgrid(torch.arange(h), torch.arange(w), indexing="ij")
+        brightness = F.avg_pool2d(F.pad(photo.mean(0), (0, -width % PATCH, 0, -height % PATCH))[None], PATCH)[0]
+        patterns = torch.stack([animal_patches, brightness, xs.float(), ys.float()]).flatten(1)
+        # Absolute correlation: the split's sign is arbitrary.
+        follows.append(torch.corrcoef(torch.cat([split_vector(layers[-1][0]).float().cpu()[None], patterns]))[0, 1:]
+                       .abs().nan_to_num())
         box_area.append(((box[2:] - box[:2]).prod() / (answer[0, 2:] - answer[0, :2]).prod()).item())
         last = layers[-1][1].mean(0)
         top_patch.append((last.max() / last.sum()).item())
@@ -125,6 +133,7 @@ def main():
               "corloc": (100 * hits / n).tolist(), "mask_iou": (100 * mask_ious / n).tolist(),
               "attention_on_animal": (on_animal / n).tolist(),
               "probe_auc": auc, "position_bias": position_bias, "top_patch_share": sum(top_patch) / n,
+              "split_follows": dict(zip(["animal", "brightness", "x", "y"], torch.stack(follows).mean(0).tolist())),
               "linked_pairs": sum(linked) / n, "box_area_ratio_median": torch.tensor(box_area).median().item()}
     print(args.name, json.dumps({k: [round(x, 2) for x in v] if isinstance(v, list) else v for k, v in scores.items()}))
     out = Path("data/results/diagnose") / f"{args.name}.json"

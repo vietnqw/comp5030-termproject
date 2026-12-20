@@ -6,7 +6,8 @@ attention falls on the animal, and how well a linear classifier tells animal fro
 (fit on the first half of the photos, scored on the second). For the last block: is the attention the same for every
 photo (a position bias), does one patch take most of it (an artifact token), how many patch pairs TokenCut links,
 how large its boxes are compared with the correct boxes, and what TokenCut's split follows: its correlation with
-where the animal is, with the brightness of each patch and with its position.
+where the animal is, with the brightness of each patch and with its position; and how much of the last block's keys
+is the same for every photo at a given position (photos squeezed to 224 x 224).
 """
 import argparse
 import json
@@ -79,7 +80,7 @@ def main():
     photos = Subset(OxfordPet("trainval"), range(args.n))
     n_blocks = len(vit.blocks)
     hits, mask_ious, on_animal = torch.zeros(n_blocks), torch.zeros(n_blocks), torch.zeros(n_blocks)
-    fixed_maps, top_patch, linked, box_area, follows = [], [], [], [], []
+    fixed_maps, top_patch, linked, box_area, follows, square_keys = [], [], [], [], [], []
     probe_keys, probe_labels, probe_rows = [[] for _ in range(n_blocks)], [], []
     for index, (photo, mask, _, _) in enumerate( DataLoader(photos, batch_size=None, num_workers=8)):
         scale = min(1, args.max_side / max(photo.shape[1:]))
@@ -90,6 +91,8 @@ def main():
         height, width = photo.shape[1:]
         ys, xs = (mask == ANIMAL).nonzero(as_tuple=True)
         answer = torch.tensor([[xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]])
+        square = F.interpolate(photo[None], (224, 224), mode="bicubic", antialias=True)
+        square_keys.append(encode_all(vit, square.cuda())[-1][0].cpu())
         padded = F.pad(photo, (0, -width % PATCH, 0, -height % PATCH))
         layers = encode_all(vit, padded[None].cuda())
         # Share of each patch that shows the animal, to measure where the attention goes.
@@ -125,6 +128,14 @@ def main():
     maps = torch.stack(fixed_maps)
     # Cosine similarity of each photo's map with the average map: near 1 if attention depends on position only.
     position_bias = F.cosine_similarity(maps, maps.mean(0, keepdim=True)).mean().item()
+    keys = torch.stack(square_keys)  # [photos, 14 * 14, dim]
+    keys = keys - keys.mean((0, 1))
+    total = keys.square().mean((0, 1)).sum()
+    by_position = keys.mean(0).reshape(14, 14, -1)  # the part of each key that every photo shares at that position
+
+    def share(part):
+        return (part.square().mean() * part.shape[-1] / total).item()
+    position_share = {"position": share(by_position), "row": share(by_position.mean(1)), "column": share(by_position.mean(0))}
     n = len(photos)
     labels, rows = torch.cat(probe_labels), torch.cat(probe_rows)
     n_fit = int((rows < n // 2).sum())  # photos in the first half fit the probe, the rest score it
@@ -134,7 +145,7 @@ def main():
               "attention_on_animal": (on_animal / n).tolist(),
               "probe_auc": auc, "position_bias": position_bias, "top_patch_share": sum(top_patch) / n,
               "split_follows": dict(zip(["animal", "brightness", "x", "y"], torch.stack(follows).mean(0).tolist())),
-              "linked_pairs": sum(linked) / n, "box_area_ratio_median": torch.tensor(box_area).median().item()}
+              "position_share": position_share, "linked_pairs": sum(linked) / n, "box_area_ratio_median": torch.tensor(box_area).median().item()}
     print(args.name, json.dumps({k: [round(x, 2) for x in v] if isinstance(v, list) else v for k, v in scores.items()}))
     out = Path("data/results/diagnose") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -129,6 +129,12 @@ def main():
     # Cosine similarity of each photo's map with the average map: near 1 if attention depends on position only.
     position_bias = F.cosine_similarity(maps, maps.mean(0, keepdim=True)).mean().item()
     keys = torch.stack(square_keys)  # [photos, 14 * 14, dim]
+    # Mean cosine of two patches from the same photo (a patch with itself included: 1/196 of pairs) and from two
+    # different photos. Same high, different low: each photo has one code. Both high: all photos have one code.
+    means = F.normalize(keys.float(), dim=-1).mean(1)
+    gram = means @ means.T
+    same_photo = gram.diag().mean().item()
+    other_photo = ((gram.sum() - gram.diag().sum()) / (len(gram) * (len(gram) - 1))).item()
     keys = keys - keys.mean((0, 1))
     total = keys.square().mean((0, 1)).sum()
     by_position = keys.mean(0).reshape(14, 14, -1)  # the part of each key that every photo shares at that position
@@ -145,7 +151,8 @@ def main():
               "attention_on_animal": (on_animal / n).tolist(),
               "probe_auc": auc, "position_bias": position_bias, "top_patch_share": sum(top_patch) / n,
               "split_follows": dict(zip(["animal", "brightness", "x", "y"], torch.stack(follows).mean(0).tolist())),
-              "position_share": position_share, "linked_pairs": sum(linked) / n, "box_area_ratio_median": torch.tensor(box_area).median().item()}
+              "position_share": position_share, "linked_pairs": sum(linked) / n,
+              "patch_cosine": {"same_photo": same_photo, "other_photo": other_photo},"box_area_ratio_median": torch.tensor(box_area).median().item()}
     print(args.name, json.dumps({k: [round(x, 2) for x in v] if isinstance(v, list) else v for k, v in scores.items()}))
     out = Path("data/results/diagnose") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,7 @@
-"""The parts of DINO (Caron et al., 2021): crops, head, loss, teacher update and schedules."""
+"""The parts of DINO (Caron et al., 2021): crops, head, loss, teacher update and schedules.
+
+Also iBOT's masked patch loss (Zhou et al., 2022), our attempt to make DINO localize when trained on little data.
+"""
 import math
 
 import torch
@@ -70,6 +73,40 @@ class Loss(nn.Module):
         self.center = 0.9 * self.center + 0.1 * teacher.mean(0, keepdim=True)
         entropy = -(q * q.clamp(min=1e-30).log()).sum(-1).mean()
         return sum(pairs) / len(pairs), entropy
+
+
+def random_masks(n, h, w):
+    """Which patches of each crop the student does not see: none for half the crops, a random 10-50% for the rest.
+
+    iBOT hides blocks of patches; its README reports random patches work slightly better.
+    """
+    ratio = torch.where(torch.rand(n) < 0.5, 0.0, torch.empty(n).uniform_(0.1, 0.5))
+    return torch.rand(n, h, w) < ratio[:, None, None]
+
+
+def masked_tokens(vit, images, mask_token, masks):
+    """timm's forward_features, with the hidden patches replaced by a learned token. Returns [B, 1 + h*w, dim]."""
+    x = vit.patch_embed(images)  # [B, h, w, dim]
+    x = torch.where(masks[..., None], mask_token.to(x.dtype), x)
+    return vit.norm(vit.blocks(vit.norm_pre(vit._pos_embed(x))))
+
+
+class PatchLoss(nn.Module):
+    """iBOT: for every hidden patch, the student's output should match the teacher's output for the same patch,
+    which the teacher sees. Unlike DINO's loss, this trains every patch, not only the class token."""
+
+    def __init__(self, out_dim=8192):
+        super().__init__()
+        self.register_buffer("center", torch.zeros(1, 1, out_dim))
+
+    def forward(self, student, teacher, masks, teacher_temp):
+        """student, teacher: [B, h*w, out_dim] for the same crops; masks: [B, h*w], True where hidden."""
+        q = F.softmax((teacher - self.center) / teacher_temp, dim=-1)
+        loss = -(q * F.log_softmax(student / 0.1, dim=-1)).sum(-1)
+        # Average over the hidden patches of each crop, then over crops; crops with none hidden count as 0.
+        loss = ((loss * masks).sum(1) / masks.sum(1).clamp(min=1)).mean()
+        self.center = 0.9 * self.center + 0.1 * teacher.mean((0, 1), keepdim=True)
+        return loss
 
 
 @torch.no_grad()

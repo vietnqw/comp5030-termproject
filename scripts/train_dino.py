@@ -12,7 +12,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from src.data import imagenette
-from src.dino import Crops, Head, Loss, cosine, update_teacher
+from src.dino import Crops, Head, Loss, PatchLoss, cosine, masked_tokens, random_masks, update_teacher
 from src.models import build_vit
 
 # Settings follow the DINO paper and its public code, except:
@@ -28,16 +28,25 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--epochs", type=int, default=200)
     parser.add_argument("--small-crops", type=int, default=SMALL_CROPS)
+    parser.add_argument("--patch-loss", action="store_true", help="add iBOT's masked patch loss")
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True)  # fails if the folder exists, so a run is never overwritten
 
     loader = DataLoader(imagenette("train", Crops(args.small_crops)), BATCH, shuffle=True, drop_last=True,
                         num_workers=10, persistent_workers=True, pin_memory=True)
-    student = nn.ModuleDict({"vit": build_vit(drop_path_rate=0.1), "head": Head()}).cuda()
-    teacher = nn.ModuleDict({"vit": build_vit(), "head": Head()}).cuda().requires_grad_(False)
+    def network(**kwargs):
+        parts = {"vit": build_vit(**kwargs), "head": Head()}
+        if args.patch_loss:
+            # iBOT shares one head (8,192 outputs for ViT-S) for the class token and the patches. We keep DINO's head
+            # for the class token and add a second one, so that the only change from our DINO is the added loss.
+            parts |= {"patch_head": Head(out_dim=8192), "mask_token": nn.ParameterList([nn.Parameter(torch.zeros(384))])}
+        return nn.ModuleDict(parts)
+
+    student = network(drop_path_rate=0.1).cuda()
+    teacher = network().cuda().requires_grad_(False)
     teacher.load_state_dict(student.state_dict())
-    loss_fn = Loss().cuda()
+    loss_fn, patch_loss_fn = Loss().cuda(), PatchLoss().cuda()
 
     # No weight decay on biases and normalization layers.
     decay = [p for p in student.parameters() if p.ndim > 1]
@@ -49,11 +58,12 @@ def main():
         with open(args.out / "log.jsonl", "a") as f:
             f.write(json.dumps(values) + "\n")
 
-    log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, batch=BATCH, gpu=torch.cuda.get_device_name())
+    log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, patch_loss=args.patch_loss, batch=BATCH,
+        gpu=torch.cuda.get_device_name())
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(args.epochs):
         teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
-        sums = torch.zeros(2, device="cuda")
+        sums = torch.zeros(3, device="cuda")
         for i, (crops, _) in enumerate(loader):
             step = epoch * len(loader) + i
             lr = LR * step / (warmup - 1) if step < warmup else cosine(LR, 1e-6, (step - warmup) / (total - warmup))
@@ -62,13 +72,26 @@ def main():
             optimizer.param_groups[0]["weight_decay"] = cosine(0.04, 0.4, step / total)
 
             large = torch.cat(crops[:2]).cuda(non_blocking=True)
+            patch_loss = torch.zeros((), device="cuda")
             with torch.autocast("cuda", torch.bfloat16):
-                teacher_out = teacher["head"](teacher["vit"](large))
-                features = [student["vit"](large)]
+                if args.patch_loss:
+                    # Only the student's large crops have hidden patches, as in iBOT.
+                    masks = random_masks(len(large), 14, 14).cuda()
+                    teacher_tokens = teacher["vit"].forward_features(large)
+                    student_tokens = masked_tokens(student["vit"], large, student["mask_token"][0], masks)
+                    teacher_out = teacher["head"](teacher_tokens[:, 0])
+                    features = [student_tokens[:, 0]]
+                    patch_loss = patch_loss_fn(student["patch_head"](student_tokens[:, 1:]).float(),
+                                               teacher["patch_head"](teacher_tokens[:, 1:]).float(),
+                                               masks.flatten(1), teacher_temp)
+                else:
+                    teacher_out = teacher["head"](teacher["vit"](large))
+                    features = [student["vit"](large)]
                 if args.small_crops:
                     features.append(student["vit"](torch.cat(crops[2:]).cuda(non_blocking=True)))
                 student_out = student["head"](torch.cat(features))
             loss, entropy = loss_fn(student_out.float(), teacher_out.float(), teacher_temp)
+            loss = loss + patch_loss  # iBOT adds the two losses without weights
             if not loss.isfinite():
                 raise RuntimeError(f"loss is {loss.item()} at epoch {epoch}")
 
@@ -76,15 +99,17 @@ def main():
             loss.backward()
             for p in student.parameters():
                 nn.utils.clip_grad_norm_(p, 3.0)  # each parameter separately, as in the public code
-            if epoch == 0:
-                student["head"].last.weight.grad = None  # keep the last layer fixed in the first epoch
+            if epoch == 0:  # keep the last layers fixed in the first epoch
+                for name in ["head", "patch_head"] if args.patch_loss else ["head"]:
+                    student[name].last.weight.grad = None
             optimizer.step()
             update_teacher(student, teacher, cosine(0.996, 1.0, step / total))
-            sums += torch.stack([loss.detach(), entropy])
+            sums += torch.stack([loss.detach() - patch_loss.detach(), entropy, patch_loss.detach()])
 
-        loss, entropy = (sums / len(loader)).tolist()
+        loss, entropy, patch_loss = (sums / len(loader)).tolist()
         # Collapse: the student matches the teacher perfectly (kl near 0) because all outputs are the same.
-        log(epoch=epoch + 1, loss=loss, teacher_entropy=entropy, kl=loss - entropy, minutes=(time.time() - start) / 60)
+        log(epoch=epoch + 1, loss=loss, teacher_entropy=entropy, kl=loss - entropy, patch_loss=patch_loss,
+            minutes=(time.time() - start) / 60)
         if (epoch + 1) % 20 == 0:
             torch.save(teacher["vit"].state_dict(), args.out / f"epoch_{epoch + 1:03d}.pth")
     torch.save(teacher["vit"].state_dict(), args.out / "final.pth")

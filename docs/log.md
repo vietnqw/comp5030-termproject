@@ -303,6 +303,25 @@ the cause and test a fix.
     patches. In the official DINO this pattern is animal against background. In ours, other patterns are stronger,
     so TokenCut's boxes are too large: their median area is 1.3 times the correct box's, against 1.12 for the official
     DINO.
+  - **What TokenCut's split follows instead.** TokenCut splits the patches by the values of one vector (the second
+    eigenvector of its graph). For each photo we measure how strongly this vector follows four patterns: how much of
+    each patch is animal, the patch's brightness, and its left-right and top-bottom position (absolute correlation, 0
+    = not at all, 1 = exactly), and average over the 1,000 photos:
+
+    | | animal | brightness | left-right | top-bottom |
+    |---|---|---|---|---|
+    | official DINO | 0.84 | 0.40 | 0.15 | 0.14 |
+    | our DINO, seeds 0, 1, 2 | 0.50, 0.47, 0.48 | 0.50, 0.49, 0.44 | 0.17 | 0.41, 0.45, 0.44 |
+    | supervised (seed 0) | 0.49 | 0.42 | 0.18 | 0.33 |
+    | our DINO without small crops (seed 0) | 0.41 | 0.62 | 0.16 | 0.28 |
+    | untrained (seed 0) | 0.40 | 0.87 | 0.18 | 0.26 |
+
+    The untrained network splits by brightness, the official DINO by the animal. Ours follows the animal and the
+    brightness about equally, and the top-bottom position three times as much as the official DINO: it often splits
+    the upper part of the photo from the lower part. Imagenette photos are often laid out this way (a church under
+    the sky, a truck on a road). The animal cannot explain this, because the official DINO, which follows the
+    animal, follows the top-bottom position only at 0.14. These patterns are related (a dark animal on a light
+    background), so the table describes the failure; it does not prove its cause.
   - **TokenCut's link limit of 0.2 suits our networks:** it links 39% to 45% of patch pairs in our DINO, and 44% in the
     official DINO, so the graph is neither empty nor full.
   - **The small crops help the patches:** without them, the classifier's AUC is 0.88 instead of 0.94, although CorLoc

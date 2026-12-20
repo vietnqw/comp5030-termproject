@@ -295,10 +295,23 @@ the cause and test a fix.
   - **The photo size is not the cause:** with photos shrunk to 224 pixels (the training size) instead of 480, our DINO
     and the official DINO score about the same as before (last block CorLoc 52.8% and 96.0%).
   - **No artifact tokens:** the patch with the most attention holds 0.9% to 2.5% of it in our networks.
+  - **But our patches do know where the animal is.** A linear classifier (logistic regression) on the last block's
+    patch keys, fit on the first 500 photos and scored on the other 500, tells animal patches from background patches
+    with an AUC of 0.93, 0.94 and 0.94 (our DINO, seeds 0, 1, 2; 1 is perfect, 0.5 is a guess). The official DINO gets
+    0.99, the supervised network 0.94 and the untrained network 0.70. So the information is there; what fails is
+    reading it out without labels. TokenCut and the attention follow the strongest pattern of similarity between
+    patches. In the official DINO this pattern is animal against background. In ours, other patterns are stronger,
+    so TokenCut's boxes are too large: their median area is 1.3 times the correct box's, against 1.12 for the official
+    DINO.
+  - **TokenCut's link limit of 0.2 suits our networks:** it links 39% to 45% of patch pairs in our DINO, and 44% in the
+    official DINO, so the graph is neither empty nor full.
+  - **The small crops help the patches:** without them, the classifier's AUC is 0.88 instead of 0.94, although CorLoc
+    showed no difference (task 9).
 - **What this does not show:** why. The official DINO is trained with the same loss, which acts only through the
   class token, and its patches localize well, so that loss is not the cause by itself: the difference is the data
   and the training length. Our epoch curve still rises at epoch 200, so undertraining is not ruled out.
-- **Decisions:** we try a loss that trains every patch directly (task 15), because with 9,469 photos the class token
+- **Decisions:** we try a loss that trains every patch directly (task 15). It should make patches of the same object
+  more similar to each other, which is what TokenCut reads, and not only add information. We try it because with 9,469 photos the class token
   alone may be satisfied by background and texture (even the untrained network gets 31.9% on 20-NN). El-Nouby et al.
   (2021) found that such patch losses still work when the training set is small. Because the loss also costs time,
   it is compared with our DINO trained for the same GPU time (task 16).

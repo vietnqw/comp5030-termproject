@@ -313,5 +313,7 @@ the cause and test a fix.
 - **Decisions:** we try a loss that trains every patch directly (task 15). It should make patches of the same object
   more similar to each other, which is what TokenCut reads, and not only add information. We try it because with 9,469 photos the class token
   alone may be satisfied by background and texture (even the untrained network gets 31.9% on 20-NN). El-Nouby et al.
-  (2021) found that such patch losses still work when the training set is small. Because the loss also costs time,
+  (2021, arXiv 2112.10740) found that pre-training by restoring hidden parts of a photo is "more robust to the type
+  and size of the pre-training data" than methods that compare whole-photo descriptions, as DINO does. They did not
+  test iBOT, which combines both, so this is a reason to try it, not evidence that it works here. Because the loss also costs time,
   it is compared with our DINO trained for the same GPU time (task 16).

@@ -295,7 +295,10 @@ the cause and test a fix.
   - **The photo size is not the cause:** with photos shrunk to 224 pixels (the training size) instead of 480, our DINO
     and the official DINO score about the same as before (last block CorLoc 52.8% and 96.0%).
   - **No artifact tokens:** the patch with the most attention holds 0.9% to 2.5% of it in our networks.
-- **Decisions:** the cause looks like what DINO's loss trains: only the class token, which can tell Imagenette
-  categories apart from background and texture (even the untrained network gets 31.9% on 20-NN). Nothing trains the
-  patches to tell object from background. We therefore add a loss that trains every patch (task 15). Training longer
-  also helps a little, so the fix must be compared with a longer-trained DINO, not only with ours (task 16).
+- **What this does not show:** why. The official DINO is trained with the same loss, which acts only through the
+  class token, and its patches localize well, so that loss is not the cause by itself: the difference is the data
+  and the training length. Our epoch curve still rises at epoch 200, so undertraining is not ruled out.
+- **Decisions:** we try a loss that trains every patch directly (task 15), because with 9,469 photos the class token
+  alone may be satisfied by background and texture (even the untrained network gets 31.9% on 20-NN). El-Nouby et al.
+  (2021) found that such patch losses still work when the training set is small. Because the loss also costs time,
+  it is compared with our DINO trained for the same GPU time (task 16).

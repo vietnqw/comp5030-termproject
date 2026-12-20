@@ -72,6 +72,14 @@ the same rules: decisions on the practice photos, the test photos scored once, 3
 | 15 | Add iBOT's masked patch loss, which trains every patch and not only the class token | `src/dino.py`, `scripts/train_dino.py --patch-loss` | in progress |
 | 16 | Train it with 3 seeds, with a control for its extra training time, and score once on the test photos | runs `scripts/train_dino.py`, `scripts/evaluate.py` | to do |
 
+Fixed before any test photo is scored:
+- **Control:** our DINO trained for the same GPU time as the fix, 3 seeds. The 200-epoch runs give the same-epoch
+  comparison.
+- **Main score:** test CorLoc. Also mask IoU, and on the practice photos the attention on the animal.
+- **"Improves"** only if all 3 seeds of the fix beat all 3 seeds of the control (with 3 against 3, chance alone does
+  this 1 time in 20). **"Localizes"** only if all 3 also beat the whole-photo box (53.4%). We report each seed's
+  number, not only the mean.
+
 ### Phase 3: Explain the results
 No more training. Tables and figures are final on **Sun 27 Dec**.
 

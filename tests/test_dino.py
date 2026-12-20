@@ -38,7 +38,7 @@ def test_random_masks_hide_none_or_10_to_50_percent():
     torch.manual_seed(0)
     hidden = random_masks(1000, 14, 14).float().mean((1, 2))
     assert 0.4 < (hidden == 0).float().mean() < 0.6
-    assert hidden.max() < 0.6
+    assert hidden.max() <= 0.5 and hidden[hidden > 0].min() >= 0.1 - 1 / 196
 
 
 def test_masked_tokens_without_masks_match_timm():

@@ -81,7 +81,8 @@ def random_masks(n, h, w):
     iBOT hides blocks of patches; its README reports random patches work slightly better.
     """
     ratio = torch.where(torch.rand(n) < 0.5, 0.0, torch.empty(n).uniform_(0.1, 0.5))
-    return torch.rand(n, h, w) < ratio[:, None, None]
+    rank = torch.rand(n, h * w).argsort(1).argsort(1)  # a random order of the patches of each crop
+    return (rank < (ratio * h * w).round()[:, None]).reshape(n, h, w)
 
 
 def masked_tokens(vit, images, mask_token, masks):

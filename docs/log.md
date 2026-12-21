@@ -344,3 +344,62 @@ the cause and test a fix.
   test iBOT, which combines both, so this is a reason to try it, not evidence that it works here. Because the loss also costs time,
   it is compared with our DINO trained for the same GPU time (task 16). We do not try a fix aimed at position: the
   share of the keys that position explains is not larger in our DINO than in the official one.
+
+### Task 15: iBOT's masked patch loss
+- **Did:** `--patch-loss` adds iBOT's loss (Zhou et al., 2022): the student, with 10-50% of the patches of half of its
+  large crops hidden, must give the teacher's output for each hidden patch. Our one change from iBOT's public code is
+  a separate head for the patches (iBOT shares one), so that the only change from our DINO is the added loss. 3 seeds,
+  200 epochs, A100.
+- **Checked:** it fails. CorLoc 39.7%, 35.5%, 43.2% (seeds 0, 1, 2; our DINO: 54.3%, 48.3%, 48.2%), mask IoU 26-28%,
+  attention on the animal about 1.2, the classifier's AUC 0.69-0.77 (our DINO 0.93-0.94). The patches collapse to one
+  code per photo: the cosine between the mean keys of two halves of the same photo is 0.66-0.71, against 0.04-0.10
+  for two photos (our DINO: about 0.16 and 0.07; official DINO 0.17 and 0.11), already 0.63 at epoch 20. The class
+  token's teacher entropy stays near 10.1, against 7.6 for our DINO.
+- **Decisions:** we drop the patch loss. Repairing it (a shared head, block masks) would test iBOT again, not our
+  failure.
+
+### Task 16: Control for more training
+- **Did:** our DINO for 240 epochs, seeds 0, 1, 2. On the A100 the patch loss costs only 3.5% more time per epoch
+  (0.727 against 0.702 minutes), so the 200-epoch runs already are the same-time control; the 240-epoch runs ask
+  whether more epochs help.
+- **Checked:** CorLoc 53.5%, 49.9%, 50.9% against 54.3%, 48.3%, 48.2% at 200 epochs. 20% more epochs gives at most
+  2.7 points, within the spread of the seeds.
+
+### Task 17: Test offline why our DINO does not localize
+- **Did:** `scripts/test_hypotheses.py`, on the same 1,000 practice photos, with no training. For each network: CorLoc
+  after removing from the keys the part that brightness, height or (as a control) left-right position explains; the
+  **object margin**, how much the keys vary between animal and background divided by the strongest pattern within
+  them (TokenCut needs it above about 1); and whether the class token of the whole photo is closer to that of the
+  animal alone or of the background alone (the rest filled with grey; above 0 means the animal).
+- **Checked:**
+
+  | | CorLoc | without height | without left-right | without brightness | object margin | class token: animal minus background |
+  |---|---|---|---|---|---|---|
+  | official DINO | 97.0 | 92.3 | 93.7 | 71.0 | 1.30 | +0.62 (99% of photos above 0) |
+  | our DINO, seeds 0, 1, 2 | 54.3, 48.3, 48.2 | 59.2, 52.7, 51.1 | 52.8, 46.4, 46.5 | 47.6, 39.8, 41.7 | 0.50 | -0.27 (about 20%) |
+  | supervised (seed 0) | 47.4 | 52.6 | 47.4 | 41.7 | 0.50 | +0.08 (55%) |
+  | untrained (seed 0) | 42.5 | 43.2 | 41.0 | 35.8 | 0.23 | -0.31 (22%) |
+
+  Also: CorLoc on upside-down photos changes by less than 2.2 points; cats are found as well as dogs, although
+  Imagenette has no cats; keeping only the key directions the class token reads changes CorLoc by less than 2.
+- **What this shows:** our class token rests on the background, no more on the animal than an untrained network's
+  does; the official DINO's rests on the animal. And the animal signal in our keys is weak (margin 0.5), rather than a
+  nuisance being strong: removing height gains about 4 points (6 against the left-right control), and brightness
+  carries part of the animal, so removing it hurts every network. The grey fill is a photo no network was trained on,
+  so the class token numbers are compared between networks, not read alone.
+- **Decisions:** fixes aimed at a nuisance (height, brightness, flips) can give a few points at most, so we drop
+  them. We try fixes that make the background useless for matching two crops of a photo (task 18).
+
+### Task 18: Make the background useless for matching crops
+- **Did:** two changes to the student's crops; the teacher and the loss are unchanged.
+  - **P1, `--paste`:** half of the small crops of photo A are shrunk to 40-75% of their side and pasted, with soft
+    edges, on a small crop of another photo B. The student must still give the teacher's output for A. This is close
+    to CP2 (arXiv 2203.11709), which pastes random crops for a segmentation loss.
+  - **P2, `--swap-from 30`:** from epoch 30, half of the student's large crops keep only the teacher's attention mask
+    on that crop (the 60% rule we score with); the rest is taken from a crop of another photo. Ryali et al. (2021,
+    arXiv 2103.12719) and DiLo (arXiv 2004.06638) swap backgrounds with masks from a separate saliency model; we found
+    no paper that takes the mask from the network's own attention during training, but did not search exhaustively.
+  - A screen first: seed 0, 100 epochs, against our DINO trained for 100 epochs. We decide on the attention on the
+    animal (at least 1.7), the class token's animal-minus-background number (above 0) and mask IoU (at least 40%),
+    which vary less between seeds than CorLoc. A fix that passes is then trained with 3 seeds for 200 epochs and judged
+    by the rule above.

@@ -31,14 +31,15 @@ def tokencut(keys, h, w):
 
 
 def attention_mask(attn, keep=0.6):
-    """attn: [heads, h, w]. Average the heads, then keep the top patches holding 60% of the attention (DINO paper).
+    """attn: [..., heads, h, w]. Average the heads, then keep the top patches holding 60% of the attention (DINO
+    paper). Returns [..., h, w].
 
     The paper shows the best head. We average, because picking a head would need the correct answers.
     """
-    attn = attn.mean(0)
-    values, order = attn.flatten().sort()
-    top = values.cumsum(0) / values.sum() > 1 - keep
-    return torch.zeros_like(top).scatter(0, order, top).reshape(attn.shape)
+    attn = attn.mean(-3)
+    values, order = attn.flatten(-2).sort()
+    top = values.cumsum(-1) / values.sum(-1, keepdim=True) > 1 - keep
+    return torch.zeros_like(top).scatter(-1, order, top).reshape(attn.shape)
 
 
 def patches_to_box(patches, height, width):

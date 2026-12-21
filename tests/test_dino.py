@@ -1,8 +1,10 @@
 import torch
 from PIL import Image
 
-from src.dino import Crops, Head, Loss, PatchLoss, cosine, masked_tokens, random_masks, update_teacher
-from src.models import build_vit
+from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, random_masks,
+                      swap_background, update_teacher)
+from src.models import build_vit, encode
+from src.tokencut import attention_mask
 
 
 def test_crops():
@@ -58,3 +60,25 @@ def test_patch_loss_averages_hidden_patches_per_crop():
     loss, _ = loss_fn(student, teacher, masks, 0.04)
     assert torch.allclose(loss, (each[0, 0] + each[0, 2]) / 2 / 2)
     assert torch.allclose(loss_fn.center, 0.1 * teacher.mean((0, 1)))
+
+
+def test_paste_on_others_puts_a_shrunk_image_on_its_neighbour():
+    torch.manual_seed(0)
+    images = torch.stack([torch.zeros(3, 96, 96), torch.ones(3, 96, 96)])
+    for _ in range(20):
+        out = paste_on_others(images, torch.tensor([False, True]))
+        assert torch.equal(out[0], images[0])
+        # The pasted image covers 16-56% of the area; the rest is its neighbour.
+        assert out[1].max() == 1 and out[1].min() == 0 and 0.12 < (out[1] > 0.5).float().mean() < 0.6
+
+
+def test_swap_background_keeps_the_mask_and_takes_the_rest_from_the_neighbour():
+    images = torch.rand(3, 3, 32, 32)
+    everything, nothing = torch.ones(3, 2, 2), torch.zeros(3, 2, 2)
+    assert torch.equal(swap_background(images, everything, torch.ones(3, dtype=torch.bool)), images)
+    assert torch.allclose(swap_background(images, nothing, torch.ones(3, dtype=torch.bool)), images.roll(1, 0))
+    assert torch.equal(swap_background(images, nothing, torch.zeros(3, dtype=torch.bool)), images)
+    # As in training: the mask comes from the teacher's attention on the same images.
+    large = torch.rand(2, 3, 64, 48)
+    mask = attention_mask(encode(build_vit().eval(), large)[2])
+    assert swap_background(large, mask, torch.ones(2, dtype=torch.bool)).shape == large.shape

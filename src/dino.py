@@ -38,6 +38,32 @@ class Crops:
         return [crop(photo) for crop in self.large + self.small]
 
 
+def paste_on_others(images, chosen):
+    """Our change P1. Shrink each chosen image to 40-75% of its side and paste it, with soft edges, at a random place
+    on the image before it in the batch. images: [n, 3, H, W], with no two neighbours from the same photo."""
+    n, device = len(images), images.device
+    side = torch.empty(n, device=device).uniform_(0.4, 0.75)
+    centre = (1 - side)[:, None] * torch.empty(n, 2, device=device).uniform_(-1, 1)
+    # affine_grid maps each output position x to x' = (x - centre) / side in the pasted image.
+    theta = torch.zeros(n, 2, 3, device=device)
+    theta[:, 0, 0] = theta[:, 1, 1] = 1 / side
+    theta[:, :, 2] = -centre / side[:, None]
+    grid = F.affine_grid(theta, list(images.shape), align_corners=False)
+    shrunk = F.grid_sample(images, grid, align_corners=False)
+    alpha = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
+    alpha = F.avg_pool2d(alpha, 9, 1, 4, count_include_pad=False)  # soft edges, about 8 pixels wide
+    pasted = alpha * shrunk + (1 - alpha) * images.roll(1, 0)
+    return torch.where(chosen[:, None, None, None], pasted, images)
+
+
+def swap_background(images, mask, chosen):
+    """Our change P2. Keep the chosen images inside the mask and take the rest, with soft edges, from the image before
+    it in the batch. images: [n, 3, H, W]; mask: [n, h, w], the teacher's attention mask on the same images."""
+    alpha = F.interpolate(mask[:, None].to(images.dtype), size=images.shape[-2:], mode="bilinear")
+    swapped = alpha * images + (1 - alpha) * images.roll(1, 0)
+    return torch.where(chosen[:, None, None, None], swapped, images)
+
+
 class Head(nn.Module):
     """Turns the class token into 65,536 outputs. Only used during training."""
 

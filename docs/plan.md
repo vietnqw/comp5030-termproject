@@ -69,8 +69,10 @@ the same rules: decisions on the practice photos, the test photos scored once, 3
 | # | Task | Files | Status |
 |---|---|---|---|
 | 14 | Find out why our DINO does not localize: layer by layer, during training, at another photo size | `scripts/diagnose.py` | done |
-| 15 | Add iBOT's masked patch loss, which trains every patch and not only the class token | `src/dino.py`, `scripts/train_dino.py --patch-loss` | in progress |
-| 16 | Train it with 3 seeds, with a control for its extra training time, and score once on the test photos | runs `scripts/train_dino.py`, `scripts/evaluate.py` | to do |
+| 15 | Add iBOT's masked patch loss, which trains every patch and not only the class token | `src/dino.py`, `scripts/train_dino.py --patch-loss` | done: it fails |
+| 16 | Train it with 3 seeds, with a control for its extra training time, and score once on the test photos | runs `scripts/train_dino.py`, `scripts/evaluate.py` | trained; test scoring on hold |
+| 17 | Test offline why our DINO does not localize: nuisance patterns, object signal, what the class token rests on | `scripts/test_hypotheses.py` | done |
+| 18 | Screen two fixes that make the background useless for matching crops (P1 paste, P2 background swap), 100 epochs, seed 0 | `src/dino.py`, `scripts/train_dino.py --paste / --swap-from` | in progress |
 
 Fixed before any test photo is scored:
 - **Control:** our DINO trained for the same GPU time as the fix, 3 seeds. The 200-epoch runs give the same-epoch

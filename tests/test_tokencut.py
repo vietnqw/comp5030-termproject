@@ -28,3 +28,5 @@ def test_attention_mask_keeps_60_percent():
     # 0.5 alone holds less than 60%, so the mask needs one more patch.
     mask = attention_mask(attn)
     assert mask[0, 0] and mask.sum() == 2 and not mask[1, 1]
+    batch = attention_mask(torch.stack([attn, attn.flip(-1)]))
+    assert torch.equal(batch[0], mask) and torch.equal(batch[1], mask.flip(-1))

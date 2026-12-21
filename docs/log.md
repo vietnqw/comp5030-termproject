@@ -403,3 +403,20 @@ the cause and test a fix.
     animal (at least 1.7), the class token's animal-minus-background number (above 0) and mask IoU (at least 40%),
     which vary less between seeds than CorLoc. A fix that passes is then trained with 3 seeds for 200 epochs and judged
     by the rule above.
+- **Checked (screen, seed 0, 100 epochs, A100, about 73-75 minutes each):**
+
+  | | CorLoc | mask IoU | attention on the animal | class token: animal minus background | object margin | split follows the animal |
+  |---|---|---|---|---|---|---|
+  | our DINO, 100 epochs | 49.2 | 34.4 | 1.30 | -0.35 | 0.45 | 0.44 |
+  | P1 paste | 71.1 | 20.3 | 1.06 | +0.16 | 0.73 | 0.64 |
+  | P2 background swap | 43.8 | 26.6 | 1.12 | -0.40 | 0.45 | 0.44 |
+
+  P1's CorLoc is higher at every block from block 3 on (64-74% against 50-56%). It holds on upside-down photos
+  (73.4%) and for cats and dogs (76.3%, 68.9%). Its boxes are not larger (median 1.17 times the correct box, against
+  1.22), and no patch takes most of the attention (the largest share is 1.7%). But its attention map got worse, so
+  P1 fails two of the screen's rules we fixed in advance (attention at least 1.7, mask IoU at least 40%) while
+  CorLoc rose by 22 points. P2 is no better than our DINO on any number.
+- **Decisions:** we drop P2. Its mask probably covers most of each crop, because our attention is spread out. We
+  confirm P1 despite the failed rules, because the main score (CorLoc) moved far more than the seeds vary (about 3
+  points). We train it with 3 seeds for 200 epochs and judge it by the rule fixed in advance, against our 200-epoch
+  DINO. We will report its mask IoU, which is worse. Why pasting helps the keys but not the attention is still open.

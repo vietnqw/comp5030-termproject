@@ -352,8 +352,8 @@ the cause and test a fix.
   200 epochs, A100.
 - **Checked:** it fails. CorLoc 39.7%, 35.5%, 43.2% (seeds 0, 1, 2; our DINO: 54.3%, 48.3%, 48.2%), mask IoU 26-28%,
   attention on the animal about 1.2, the classifier's AUC 0.69-0.77 (our DINO 0.93-0.94). The patches collapse to one
-  code per photo: the cosine between the mean keys of two halves of the same photo is 0.66-0.71, against 0.04-0.10
-  for two photos (our DINO: about 0.16 and 0.07; official DINO 0.17 and 0.11), already 0.63 at epoch 20. The class
+  code per photo: the average cosine between two patch keys of the same photo is 0.66-0.71, against 0.04-0.10
+  for patches of two photos (our DINO: about 0.16 and 0.07; official DINO 0.17 and 0.11), already 0.63 at epoch 20. The class
   token's teacher entropy stays near 10.1, against 7.6 for our DINO.
 - **Decisions:** we drop the patch loss. Repairing it (a shared head, block masks) would test iBOT again, not our
   failure.

@@ -70,6 +70,11 @@ def test_paste_on_others_puts_a_shrunk_image_on_its_neighbour():
         assert torch.equal(out[0], images[0])
         # The pasted image covers 16-56% of the area; the rest is its neighbour.
         assert out[1].max() == 1 and out[1].min() == 0 and 0.12 < (out[1] > 0.5).float().mean() < 0.6
+    grey = paste_on_others(torch.stack([torch.ones(3, 96, 96), torch.full((3, 96, 96), 5.0)]),
+                           torch.tensor([True, False]), "grey")
+    assert grey[0].min() == 0 and grey[0].max() == 1  # on grey (0), not on its neighbour (5)
+    hard = paste_on_others(images, torch.tensor([False, True]), "hard")
+    assert ((hard[1] > 0) & (hard[1] < 1)).float().mean() < 0.05  # almost no blended pixels at the edge
 
 
 def test_swap_background_keeps_the_mask_and_takes_the_rest_from_the_neighbour():

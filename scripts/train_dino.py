@@ -31,7 +31,8 @@ def main():
     parser.add_argument("--epochs", type=int, default=200)
     parser.add_argument("--small-crops", type=int, default=SMALL_CROPS)
     parser.add_argument("--patch-loss", action="store_true", help="add iBOT's masked patch loss")
-    parser.add_argument("--paste", action="store_true", help="P1: paste half of the small crops on another photo")
+    parser.add_argument("--paste", nargs="?", const="photo", choices=["photo", "grey", "hard"],
+                        help="P1: paste half of the small crops on another photo (grey, hard: ablations)")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
     args = parser.parse_args()
@@ -81,7 +82,7 @@ def main():
             small = torch.cat(crops[2:]).cuda(non_blocking=True) if args.small_crops else None
             if args.paste:
                 # The student must still give photo A's code for a piece of A on photo B, so it cannot use B's scene.
-                small = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5)
+                small = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5, args.paste)
             swap = args.swap_from is not None and epoch >= args.swap_from
             patch_loss = patch_entropy = torch.zeros((), device="cuda")
             with torch.autocast("cuda", torch.bfloat16):

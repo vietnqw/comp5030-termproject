@@ -31,8 +31,8 @@ def main():
     parser.add_argument("--epochs", type=int, default=200)
     parser.add_argument("--small-crops", type=int, default=SMALL_CROPS)
     parser.add_argument("--patch-loss", action="store_true", help="add iBOT's masked patch loss")
-    parser.add_argument("--paste", nargs="?", const="photo", choices=["photo", "grey", "hard"],
-                        help="P1: paste half of the small crops on another photo (grey, hard: ablations)")
+    parser.add_argument("--paste", nargs="?", const="photo", choices=["photo", "grey", "hard", "mixed"],
+                        help="P1: paste half of the small crops on another photo (grey, hard, mixed: ablations)")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
     args = parser.parse_args()
@@ -80,9 +80,10 @@ def main():
 
             large = torch.cat(crops[:2]).cuda(non_blocking=True)
             small = torch.cat(crops[2:]).cuda(non_blocking=True) if args.small_crops else None
+            share = None
             if args.paste:
                 # The student must still give photo A's code for a piece of A on photo B, so it cannot use B's scene.
-                small = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5, args.paste)
+                small, share = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5, args.paste)
             swap = args.swap_from is not None and epoch >= args.swap_from
             patch_loss = patch_entropy = torch.zeros((), device="cuda")
             with torch.autocast("cuda", torch.bfloat16):
@@ -108,7 +109,8 @@ def main():
                 if args.small_crops:
                     features.append(student["vit"](small))
                 student_out = student["head"](torch.cat(features))
-            loss, entropy = loss_fn(student_out.float(), teacher_out.float(), teacher_temp)
+            loss, entropy = loss_fn(student_out.float(), teacher_out.float(), teacher_temp,
+                                    share if args.paste == "mixed" else None)
             loss = loss + patch_loss  # iBOT adds the two losses without weights
             if not loss.isfinite():
                 raise RuntimeError(f"loss is {loss.item()} at epoch {epoch}")

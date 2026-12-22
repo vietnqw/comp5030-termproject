@@ -42,7 +42,8 @@ def paste_on_others(images, chosen, onto="photo"):
     """Our change P1. Shrink each chosen image to 40-75% of its side and paste it, with soft edges, at a random place
     on the image before it in the batch. images: [n, 3, H, W], with no two neighbours from the same photo.
 
-    Ablations: onto="grey" pastes on the mean colour instead of a photo; onto="hard" leaves out the soft edges."""
+    Ablations: onto="grey" pastes on the mean colour instead of a photo; onto="hard" leaves out the soft edges.
+    Returns the images and, for each, the share of its area that is still its own photo (1 if not chosen)."""
     n, device = len(images), images.device
     side = torch.empty(n, device=device).uniform_(0.4, 0.75)
     centre = (1 - side)[:, None] * torch.empty(n, 2, device=device).uniform_(-1, 1)
@@ -57,7 +58,8 @@ def paste_on_others(images, chosen, onto="photo"):
         alpha = F.avg_pool2d(alpha, 9, 1, 4, count_include_pad=False)  # soft edges, about 8 pixels wide
     background = torch.zeros_like(images) if onto == "grey" else images.roll(1, 0)  # 0 is the mean after normalizing
     pasted = alpha * shrunk + (1 - alpha) * background
-    return torch.where(chosen[:, None, None, None], pasted, images)
+    share = torch.where(chosen, alpha.mean((1, 2, 3)), torch.ones_like(side))
+    return torch.where(chosen[:, None, None, None], pasted, images), share
 
 
 def swap_background(images, mask, chosen):
@@ -93,13 +95,22 @@ class Loss(nn.Module):
         super().__init__()
         self.register_buffer("center", torch.zeros(1, out_dim))
 
-    def forward(self, student, teacher, teacher_temp):
-        """student: [crops * B, out_dim], teacher: [2 * B, out_dim]. Returns the loss and the teacher's entropy."""
+    def forward(self, student, teacher, teacher_temp, share=None):
+        """student: [crops * B, out_dim], teacher: [2 * B, out_dim]. Returns the loss and the teacher's entropy.
+
+        share: [(crops - 2) * B], only for the mixed-target ablation of P1. The target of a small crop is then its own
+        photo's by this share and, for the rest, the photo before it in the batch, on which it was pasted (as Un-Mix).
+        """
         n_crops = 2 * len(student) // len(teacher)
         log_p = F.log_softmax(student / 0.1, dim=-1).chunk(n_crops)
         # Centering and a low temperature (sharpening) together prevent collapse.
         q = F.softmax((teacher - self.center) / teacher_temp, dim=-1)
-        pairs = [-(t * s).sum(-1).mean() for i, t in enumerate(q.chunk(2)) for j, s in enumerate(log_p) if i != j]
+        shares = [None, None] + list(share[:, None].chunk(n_crops - 2)) if share is not None else [None] * n_crops
+
+        def target(t, w):
+            return t if w is None else w * t + (1 - w) * t.roll(1, 0)
+        pairs = [-(target(t, w) * s).sum(-1).mean()
+                 for i, t in enumerate(q.chunk(2)) for j, (s, w) in enumerate(zip(log_p, shares)) if i != j]
         self.center = 0.9 * self.center + 0.1 * teacher.mean(0, keepdim=True)
         entropy = -(q * q.clamp(min=1e-30).log()).sum(-1).mean()
         return sum(pairs) / len(pairs), entropy

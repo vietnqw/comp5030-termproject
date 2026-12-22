@@ -75,6 +75,7 @@ the same rules: decisions on the practice photos, the test photos scored once, 3
 | 18 | Screen two fixes that make the background useless for matching crops (P1 paste, P2 background swap), 100 epochs, seed 0 | `src/dino.py`, `scripts/train_dino.py --paste / --swap-from` | done: P1 passes on CorLoc |
 | 19 | Confirm P1: 3 seeds, 200 epochs, against our 200-epoch DINO | runs `scripts/train_dino.py --paste` | done: improves and localizes; masks worse |
 | 20 | Ablations of P1: paste on grey, paste with hard edges (seed 0, 100 epochs) | `scripts/train_dino.py --paste grey / hard` | done: the other photo is what helps |
+| 21 | Ablation of P1 with a mixed target, as in Un-Mix (seed 0, 100 epochs, P100) | `scripts/train_dino.py --paste mixed` | in progress |
 
 Fixed before any test photo is scored:
 - **Control:** our DINO trained for the same GPU time as the fix, 3 seeds. The 200-epoch runs give the same-epoch

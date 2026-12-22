@@ -473,3 +473,13 @@ the cause and test a fix.
   a crop of a plain grey background gives no gain. We keep P1 as it is (soft edges). Why every kind of pasting
   flattens the class token's attention is still open: the attention mask, as defined in our rules, gets worse with
   P1, while TokenCut's boxes and masks get much better.
+
+### Task 21: Does P1 need its one-photo target?
+- **Did:** `--paste mixed` pastes as P1 does, but the target of a pasted crop is mixed as in Un-Mix (Shen et al.,
+  arXiv 2003.05438) and i-Mix (Lee et al., arXiv 2010.08887): the teacher's output for photo A weighted by A's share
+  of the crop, plus the output for photo B weighted by the rest. A mixed target can be matched by averaging the whole
+  crop, so it should not force the network to tell A's pixels from B's. Fixed before training: if CorLoc (seed 0, 100
+  epochs) is at most 55%, P1 needs its one-photo target; if at least 65%, pasting alone is enough.
+- **GPU:** trained on a P100 (the A100 budget is used). The run is compared per epoch, not per GPU-hour. Checked
+  first: P1 with seed 0 on a P100 gave the same loss and teacher entropy as on the A100 to 4 decimals for 5 epochs
+  (epoch 5: 10.9654 and 10.6949 on both), at 4.4 minutes per epoch (A100: 0.73).

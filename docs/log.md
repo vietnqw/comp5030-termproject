@@ -441,3 +441,22 @@ the cause and test a fix.
   (each seed beats the whole-photo box). Its mask IoU is worse than our DINO's in every seed: pasting helps the patch
   keys, which TokenCut reads, but makes the class token's attention flatter (attention on the animal 1.06-1.09,
   our DINO 1.15-1.45).
+- **Also checked (scored once, no decision depends on them):**
+
+  | | 20-NN on Imagenette | VOC07 CorLoc | TokenCut patches as a mask, IoU (practice photos) |
+  |---|---|---|---|
+  | our DINO, seeds 0, 1, 2 | 80.9, 81.5, 81.7 | 31.1, 31.5, 28.4 | 35.9, 30.6, 29.4 |
+  | P1 paste, seeds 0, 1, 2 | 79.3, 78.8, 79.5 | 40.0, 40.6, 41.3 | 51.6, 51.2, 55.9 |
+  | official DINO | 99.1 | 68.6 | 88.7 |
+
+  The whole-photo box gets 30.8% on VOC07, which has several objects per photo and played no part in any decision:
+  our DINO is no better than it, P1 is about 10 points better. P1 costs about 2 points of 20-NN accuracy. Its worse
+  masks come from the attention only: TokenCut's object patches, used as a mask as in the TokenCut paper, are much
+  better than our DINO's. We keep the attention mask as our reported mask, the rule fixed in advance, and report this
+  one beside it. Reruns of `scripts/test_hypotheses.py` with this added gave the same numbers as before.
+
+### Task 20: Why does pasting help?
+- **Did:** two ablations of P1, seed 0, 100 epochs, compared with P1 (71.1%) and our DINO (49.2%) at 100 epochs.
+  `--paste grey` pastes the shrunk crop on the mean colour instead of another photo: if it does as well as P1, the
+  gain comes from zooming out, not from the other photo's scene being useless. `--paste hard` leaves out the soft
+  edges, to see whether they cause the flatter attention.

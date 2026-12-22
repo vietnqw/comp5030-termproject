@@ -420,3 +420,24 @@ the cause and test a fix.
   confirm P1 despite the failed rules, because the main score (CorLoc) moved far more than the seeds vary (about 3
   points). We train it with 3 seeds for 200 epochs and judge it by the rule fixed in advance, against our 200-epoch
   DINO. We will report its mask IoU, which is worse. Why pasting helps the keys but not the attention is still open.
+
+### Task 19: Confirm P1 (paste) with 3 seeds
+- **Did:** `--paste`, seeds 0, 1, 2, 200 epochs, A100 80GB PCIe, 2:29-2:31 hours each. Scored on the practice photos,
+  then once on the 3,662 test photos.
+- **Checked:**
+
+  | Test photos | seed 0 | seed 1 | seed 2 |
+  |---|---|---|---|
+  | CorLoc, our DINO | 52.8 | 48.1 | 45.5 |
+  | CorLoc, P1 paste | 69.3 | 66.3 | 70.6 |
+  | mask IoU, our DINO | 38.3 | 26.7 | 25.5 |
+  | mask IoU, P1 paste | 24.1 | 23.4 | 23.4 |
+
+  The whole-photo box gets 53.4%, the official DINO 95.8% (mask IoU 55.9%). On the practice photos P1 gets 71.7%,
+  69.7%, 73.3% (our DINO 54.3%, 48.3%, 48.2%). It holds on upside-down photos (68.8-73.9%), cats and dogs, without
+  larger boxes or artifact patches. Its object margin is 0.71-0.73 (our DINO 0.50), and the class token's
+  animal-minus-background number is about 0 (our DINO -0.27, official DINO +0.62).
+- **Result by the rule fixed in advance:** P1 **improves** (each seed beats each seed of our DINO) and **localizes**
+  (each seed beats the whole-photo box). Its mask IoU is worse than our DINO's in every seed: pasting helps the patch
+  keys, which TokenCut reads, but makes the class token's attention flatter (attention on the animal 1.06-1.09,
+  our DINO 1.15-1.45).

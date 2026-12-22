@@ -460,3 +460,8 @@ the cause and test a fix.
   `--paste grey` pastes the shrunk crop on the mean colour instead of another photo: if it does as well as P1, the
   gain comes from zooming out, not from the other photo's scene being useless. `--paste hard` leaves out the soft
   edges, to see whether they cause the flatter attention.
+- **Checked (`--paste grey`, A100, 73 minutes):** CorLoc 50.0% (our DINO 49.2%, P1 71.1%), TokenCut mask IoU 33.5%
+  (33.6%, 55.7%), object margin 0.38 (0.45, 0.73), split follows the animal 0.43 (0.44, 0.64). Shrinking alone does
+  nothing: the gain needs another photo's scene around the pasted crop, as the idea behind P1 predicts. Pasting on
+  grey also makes the attention mask worse (24.7%, attention on the animal 1.19), so the flatter attention comes from
+  the shrinking and pasting, not from the other photo.

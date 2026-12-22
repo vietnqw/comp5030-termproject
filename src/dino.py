@@ -53,12 +53,12 @@ def paste_on_others(images, chosen, onto="photo"):
     theta[:, :, 2] = -centre / side[:, None]
     grid = F.affine_grid(theta, list(images.shape), align_corners=False)
     shrunk = F.grid_sample(images, grid, align_corners=False)
-    alpha = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
-    if onto != "hard":
-        alpha = F.avg_pool2d(alpha, 9, 1, 4, count_include_pad=False)  # soft edges, about 8 pixels wide
+    covered = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
+    alpha = covered if onto == "hard" else F.avg_pool2d(covered, 9, 1, 4, count_include_pad=False)  # soft edges
     background = torch.zeros_like(images) if onto == "grey" else images.roll(1, 0)  # 0 is the mean after normalizing
     pasted = alpha * shrunk + (1 - alpha) * background
-    share = torch.where(chosen, alpha.mean((1, 2, 3)), torch.ones_like(side))
+    # At the edge, shrunk is already faded by covered, so the photo's own weight there is alpha * covered.
+    share = torch.where(chosen, (alpha * covered).mean((1, 2, 3)), torch.ones_like(side))
     return torch.where(chosen[:, None, None, None], pasted, images), share
 
 

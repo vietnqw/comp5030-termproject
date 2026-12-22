@@ -22,8 +22,8 @@ from torch.utils.data import DataLoader, Subset
 
 from src.data import ANIMAL, BACKGROUND, OxfordPet
 from src.models import PATCH, load_encoder
-from src.tokencut import patches_to_box, split_vector, tokencut
-from scripts.evaluate import box_iou
+from src.tokencut import patches_to_box, patches_to_pixels, split_vector, tokencut
+from scripts.evaluate import box_iou, mask_iou
 
 MEAN, STD = torch.tensor([0.485, 0.456, 0.406])[:, None, None], torch.tensor([0.229, 0.224, 0.225])[:, None, None]
 
@@ -107,7 +107,7 @@ def main():
     span = torch.block_diag(*bases)
 
     removed = {"brightness": [], "row": [], "column": [], "brightness_and_row": []}
-    hits, cats, flipped, in_span, margins, leans, stable = [], [], [], [], [], [], []
+    hits, cats, flipped, in_span, margins, leans, stable, cut_masks = [], [], [], [], [], [], [], []
     for photo, mask, _, is_cat in DataLoader(photos, batch_size=None, num_workers=8):
         photo, mask = prepared(photo, mask)
         height, width = photo.shape[1:]
@@ -116,6 +116,8 @@ def main():
         h, w = padded.shape[1] // PATCH, padded.shape[2] // PATCH
         _, _, keys = last_block(vit, padded[None].cuda())
         hits.append(hit(keys, h, w, height, width, mask))
+        # TokenCut's object patches as a mask, as the TokenCut paper does for segmentation.
+        cut_masks.append(mask_iou(patches_to_pixels(tokencut(keys, h, w), height, width), mask))
         cats.append(bool(is_cat))
 
         ys, xs = torch.meshgrid(torch.arange(h), torch.arange(w), indexing="ij")
@@ -155,7 +157,8 @@ def main():
               "object_margin": {"median": margins.median().item(), "share_above_1": (margins > 1).float().mean().item()},
               "cls_animal_minus_background": {"mean": leans.mean().item(), "share_above_0": (leans > 0).float().mean().item()},
               "corloc_cats": corloc(hits, cats), "corloc_dogs": corloc(hits, [not c for c in cats]),
-              "corloc_upside_down": corloc(flipped), "split_stability_under_jitter": sum(stable) / len(stable)}
+              "corloc_upside_down": corloc(flipped), "split_stability_under_jitter": sum(stable) / len(stable),
+              "tokencut_mask_iou": 100 * sum(cut_masks) / len(cut_masks)}
     print(args.name, json.dumps(scores))
     out = Path("data/results/hypotheses") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

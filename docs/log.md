@@ -465,3 +465,11 @@ the cause and test a fix.
   nothing: the gain needs another photo's scene around the pasted crop, as the idea behind P1 predicts. Pasting on
   grey also makes the attention mask worse (24.7%, attention on the animal 1.19), so the flatter attention comes from
   the shrinking and pasting, not from the other photo.
+- **Checked (`--paste hard`, A100, 74 minutes):** CorLoc 70.5% (P1 71.1%), TokenCut mask IoU 54.3% (55.7%),
+  object margin 0.69 (0.73). The soft edges do not matter for finding the object. The attention mask is even worse
+  (16.3%, attention on the animal 1.00, P1 20.3% and 1.06), so the soft edges are not what flattens the attention;
+  they slightly reduce it.
+- **Decisions:** P1 works because the student must give photo A's code when most of what it sees is another photo:
+  a crop of a plain grey background gives no gain. We keep P1 as it is (soft edges). Why every kind of pasting
+  flattens the class token's attention is still open: the attention mask, as defined in our rules, gets worse with
+  P1, while TokenCut's boxes and masks get much better.

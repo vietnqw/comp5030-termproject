@@ -13,7 +13,7 @@ from torch.utils.data import DataLoader
 
 from src.data import PhotosWithObjects, imagenette
 from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, random_masks,
-                      swap_background, update_teacher)
+                      swap_background, update_teacher, usable)
 from src.models import build_vit, encode
 from src.tokencut import attention_mask
 
@@ -36,11 +36,15 @@ def main():
     parser.add_argument("--paste-share", type=float, default=0.5, help="the share of crops that are pasted")
     parser.add_argument("--paste-large", action="store_true", help="also paste the student's large crops")
     parser.add_argument("--objects", help="P3: paste only the objects, with the masks in this file")
+    parser.add_argument("--teacher-objects", action="store_true", help="the teacher sees only the object, on grey, as "
+                        "in VINO (arXiv 2603.07222)")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
     args = parser.parse_args()
     if (args.objects or args.paste_large) and args.paste != "photo":
         parser.error("--objects and --paste-large need --paste")
+    if args.teacher_objects and not args.objects:
+        parser.error("--teacher-objects needs --objects")
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True)  # fails if the folder exists, so a run is never overwritten
 
@@ -74,6 +78,7 @@ def main():
 
     log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, patch_loss=args.patch_loss, paste=args.paste,
         paste_share=args.paste_share, paste_large=args.paste_large, objects=args.objects,
+        teacher_objects=args.teacher_objects,
         swap_from=args.swap_from, batch=BATCH, gpu=torch.cuda.get_device_name())
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(args.epochs):
@@ -93,6 +98,7 @@ def main():
                 large, large_objects = large[:, :3], large[:, 3:]
                 small, small_objects = small[:, :3], small[:, 3:]
             student_large = large
+            teacher_large = large * usable(large_objects) if args.teacher_objects else large
             if args.paste_large:
                 chosen = torch.rand(len(large), device="cuda") < args.paste_share
                 student_large, _ = paste_on_others(large, chosen, objects=large_objects)
@@ -120,7 +126,7 @@ def main():
                     chosen = torch.rand(len(large), device="cuda") < 0.5
                     features = [student["vit"](swap_background(large, attention_mask(attn), chosen))]
                 else:
-                    teacher_out = teacher["head"](teacher["vit"](large))
+                    teacher_out = teacher["head"](teacher["vit"](teacher_large))
                     features = [student["vit"](student_large)]
                 if args.small_crops:
                     features.append(student["vit"](small))

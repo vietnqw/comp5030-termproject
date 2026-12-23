@@ -51,6 +51,11 @@ class Crops:
         return torch.cat([image, mask])
 
 
+def usable(objects):
+    """objects: [n, 1, H, W], 1 on the object. An image with less than 20% object counts as object everywhere."""
+    return torch.where(objects.mean((1, 2, 3), keepdim=True) >= 0.2, objects, 1.0)
+
+
 def paste_on_others(images, chosen, onto="photo", objects=None):
     """Our change P1. Shrink each chosen image to 40-75% of its side and paste it, with soft edges, at a random place
     on the image before it in the batch. images: [n, 3, H, W], with no two neighbours from the same photo.
@@ -71,8 +76,8 @@ def paste_on_others(images, chosen, onto="photo", objects=None):
     covered = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
     alpha = covered if onto == "hard" else F.avg_pool2d(covered, 9, 1, 4, count_include_pad=False)  # soft edges
     if objects is not None:
-        enough = objects.mean((1, 2, 3), keepdim=True) >= 0.2
-        alpha = alpha * F.grid_sample(torch.where(enough, objects, 1.0), grid, align_corners=False)
+        # "border": covered already fades the image's edge, so the mask must not fade it again.
+        alpha = alpha * F.grid_sample(usable(objects), grid, padding_mode="border", align_corners=False)
     background = torch.zeros_like(images) if onto == "grey" else images.roll(1, 0)  # 0 is the mean after normalizing
     pasted = alpha * shrunk + (1 - alpha) * background
     # At the edge, shrunk is already faded by covered, so the photo's own weight there is alpha * covered.

@@ -28,7 +28,7 @@ Each range keeps its best method. A better one replaces it, and the old one stay
 | 90-99% | | | | | | not reached |
 
 **Just below the first range:** P1 (paste on another photo, 200 epochs) gets 68.8% on the test photos (69.3 / 66.3 / 70.6)
-and 71.6% on the first 1,000 practice photos. Its audit accepted it with conditions.
+and 68.9% on all practice photos (69.2 / 67.6 / 70.1). Its audit accepted it with conditions.
 
 ## Audit of P1 and P3, 23 Dec
 The reviewer recomputed P1's gain from the raw scores of each photo and found no bug that inflates it: +16.5, +18.2 and

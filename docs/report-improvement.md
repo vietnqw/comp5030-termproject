@@ -115,7 +115,7 @@ change matter for localization.
 - One sign of the change fades with training. After 100 epochs the class token is closer to the animal than to the
   background (+0.16), after 200 it is close to neither (-0.04 to 0.00; our DINO: -0.27 to -0.28).
 - We compared about 30 networks on the same 1,000 practice photos, which cover only 21 of the 37 breeds. P1's CorLoc is
-  2.8 points lower on the test photos (68.8%) than on these (71.6%).
+  71.6% on these, but 68.9% on all 3,673 practice photos and 68.8% on the test photos.
 - The controls use one seed. Their gap (21 points or more) is much larger than the spread of the seeds at 200 epochs (6
   points for our DINO), but we did not repeat them.
 - In a first screen (seed 0, 100 epochs) the change passed our CorLoc check by a wide margin but failed two of the

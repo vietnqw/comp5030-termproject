@@ -542,6 +542,13 @@ the cause and test a fix.
 
 - **Audit:** an independent reviewer accepted P1 with conditions; findings and fixes are in
   [milestones.md](milestones.md). They changed the choice of methods to all 3,673 practice photos.
+- **Baselines on all 3,673 practice photos** (CorLoc, seeds 0, 1, 2; whole photo 54.2%, official DINO 96.0%): our DINO
+  52.6, 48.0, 48.8%; P1 69.2, 67.6, 70.1%, mean 68.9%, the same as on the test photos (68.8%). So the 2.8 points that
+  P1 seemed to lose on the test photos came from the first 1,000 practice photos, which cover 21 of 37 breeds. P1
+  with 100 epochs, seed 0: 69.4%.
+- **Killed jobs:** Cheaha sometimes kills jobs, so `scripts/train_dino.py` now saves its state after every epoch and
+  goes on from there. Checked by killing a P1 run after epoch 1: epoch 2 then gave a loss of 10.911 (10.909 without
+  the kill; the random crops differ). The first four runs below started before this change.
 - **Rule fixed before the runs:** a variant goes on only with at least 77% CorLoc on the practice photos, clearly above
-  P1's 69.7-73.3%. With six runs one can win by luck, so the winner is repeated with seeds 1 and 2. The test photos are
+  P1's 67.6-70.1% (first set against P1's 69.7-73.3% on the first 1,000 photos, and kept for all 3,673). With six runs one can win by luck, so the winner is repeated with seeds 1 and 2. The test photos are
   scored once, after that. The total training of all rounds is reported.

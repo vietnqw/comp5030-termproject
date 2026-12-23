@@ -18,12 +18,14 @@ photo 54.2%. The ranges are 70-79%, 80-89% and 90-99%.
 8. **Other scores.** TokenCut mask IoU, attention mask IoU, 20-NN, median box size, upside-down photos, cats and dogs, and
    VOC07 are reported. 20-NN may fall at most 5 points below our DINO's, and VOC07 may not fall.
 9. **The test photos are scored once per method, after it is fixed,** and never used to choose between methods.
-10. **Better than looking at nothing.** Practice CorLoc must be above the best fixed box in the middle of every photo:
-    77.5% (65% x 80% of the photo, chosen with the practice labels). So 70-77.5% counts for nothing.
-11. **Right where the guess is wrong.** CorLoc on the 826 practice photos where that fixed box fails is reported (official
-    DINO 96.7%, P1 seed 0 38.9%), and must be above P1's.
+10. **Better than looking at nothing.** Practice CorLoc must be above the best fixed box, the same for every photo: 79.0%
+    (from 17.5% to 82.5% of the width and 15% to 92.5% of the height, chosen with the practice labels). CorLoc at IoU 0.7
+    and the mean IoU are reported beside it, because there a fixed box is much weaker.
+11. **Right where the guess is wrong.** CorLoc on the "hard" practice photos, the 771 where that fixed box fails, is
+    reported, and must be above that of P1 with TokenCut.
 
-Rules 10 and 11 were added on 23 Dec, after we found that our boxes mostly mark the middle of the photo.
+Rules 10 and 11 were added on 23 Dec, after we found that our boxes mostly mark the middle of the photo. We first used the
+best *centred* box (77.5%; it fails on 826 photos). The second audit found the better one.
 
 Each range keeps its best method. A better one replaces it, and the old one stays listed.
 
@@ -52,3 +54,23 @@ IoU 0.3, 0.6 and 0.7, for cats and dogs, and on VOC07.
 | P3 seeds could share one mask file | rule 6 |
 | The controls of P1 have one seed | open |
 | The practice set is heavily reused, and its first 1,000 photos cover 21 of 37 breeds | all 3,673 photos from now on |
+
+## Audit of the learned classifier, 23 Dec
+Method: P1 with 200 epochs, then one linear classifier on the last block's keys, learned from P1's own TokenCut masks
+(`scripts/learn_objects.py`). **Accepted with conditions.** The reviewer recomputed the scores from the raw boxes and found no
+bug and no label leak. The gain over TokenCut on the same networks is +10.8 points (+12.6 / +11.9 / +8.0).
+
+| Finding | What we did |
+|---|---|
+| An off-centre fixed box gets 79.0%; the method's 79.8% is not clearly above it (+0.8, 95% interval -0.5 to 2.0) | rule 10 changed |
+| At stricter IoU it is clearly above fixed boxes: 53.6% against 38.7% at IoU 0.7 | reported from now on |
+| Against the method: worse than fixed boxes at IoU 0.3 (93.5 against 96.5), and than the centred box for cats (79.5 against 83.0) and large animals | stated here |
+| The readout also helps our DINO, so not all of the gain is pasting | seeds 1 and 2 of our DINO running |
+| No control shows why it works | three controls added: largest group with TokenCut, position only, no edge rule |
+| The masks it learns from still favour the middle (object in 68-73% of centre cells, 3-5% in the corners) | the position control tests it |
+| The 20% edge rule was chosen with Pet practice masks and decides which photos it learns from | listed; control without it |
+| VOC07, mask IoU, upside-down, cost missing | added to the script |
+
+**Settings chosen with the practice labels:** P1 itself (from about 30 networks), the edge rule, keys instead of more
+blocks, one round instead of 2 or 3, and trying a linear classifier at all. **Set once and not tuned:** cuts of 25-100% of the photo, 64
+patches per photo, weight decay 0.001, threshold 0, the largest group.

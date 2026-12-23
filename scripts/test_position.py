@@ -4,7 +4,7 @@ python -m scripts.test_position scratch/dino_s0/final.pth scratch/paste_s0/final
 The part of the last block's keys that all photos share at a position is measured on 2,000 Imagenette training photos,
 without labels, and subtracted from the keys of each Oxford-IIIT Pet practice photo. For each network:
 - keys: TokenCut as in scripts/evaluate.py; no_position: after the subtraction; only_position: with the shared part alone.
-- corloc, on all photos; corloc_hard, on the photos where the best fixed box in the middle (65% x 80%) fails;
+- corloc, on all photos; corloc_hard, on the photos where the best fixed box fails;
   size_correlation, between the area of our box and of the right one, as shares of the photo.
 """
 import argparse
@@ -20,7 +20,7 @@ from src.models import PATCH, encode, load_encoder
 from src.tokencut import patches_to_box, tokencut
 from scripts.evaluate import box_iou
 
-FIXED = torch.tensor([0.175, 0.1, 0.825, 0.9])  # the best fixed box, see docs/milestones.md
+FIXED = torch.tensor([0.175, 0.15, 0.825, 0.925])  # the best fixed box, see docs/milestones.md
 
 
 def resize(grid, h, w):

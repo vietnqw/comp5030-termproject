@@ -698,3 +698,10 @@ the cause and test a fix.
     round. This choice was made with the practice labels.
   - **The readout helps our plain DINO as well,** by 19 points. On the hard photos P1 is then only 1 point ahead of it for
     seed 0. Whether pasting still matters with this readout has to be shown with seeds 1 and 2 of our DINO.
+- **Second audit** (findings in [milestones.md](milestones.md)): accepted with conditions. An off-centre fixed box gets 79.0%,
+  so 79.8% at IoU 0.5 is no proof of beating fixed boxes; at IoU 0.7 it is clear (53.6 against 38.7). "Hard" now means the
+  771 photos where this box fails; the tables above use the older 826. Also, the median box of 0.66 above is of round 3; round 1
+  has 0.68.
+- **Did:** `scripts/learn_objects.py` keeps only the chosen version (keys, one round) and has the three controls the
+  audit asked for, VOC07, mask IoU, upside-down photos and the time it takes. The classifier now draws other random cuts than
+  before, so its scores can differ slightly.

@@ -736,3 +736,12 @@ the cause and test a fix.
   with 2,367 and 4,734 photos (`--photos`), repeated so that all runs have the same number of steps, against P1 with all
   9,469 (paste100_s0). We compare the probe with correct masks, TokenCut and the learned classifier. If the scores still
   rise steeply up to 9,469, more photos would help more than more tricks.
+- **A second round of training on its own masks does not help either:** 78.8% (hard 44.9, IoU 0.7 53.2). Closed.
+- **VOC07, played no part in any choice** (CorLoc; the 79.0% pet box gets 41.0% here). TokenCut / learned classifier: P1 40.0 / 46.9,
+  40.6 / 46.6, 41.3 / 47.4 for seeds 0, 1, 2; our DINO 31.1 / 42.0 and 31.5 / 37.3 for seeds 0 and 1 (seed 2 and the
+  official DINO still running). On VOC07 photos where that box fails, our DINO (22.5, 24.8) is as good as P1 (20.9, 21.9, 26.6).
+- **Reference for the test of the number of photos** (P1, 9,469 photos, 100 epochs, seed 0): TokenCut 69.4 (hard 37.2),
+  learned classifier 79.0 (42.3), classifier with correct masks 83.7 (62.9). With 200 epochs the last one is 86.1
+  (66.7), so longer training may improve the features, which TokenCut did not show. One seed.
+- **Viet's point on more data:** showing that DINO works with more photos only repeats the DINO paper. The question
+  stays how to get more out of a small dataset; the test of the number of photos is a diagnosis, not the solution.

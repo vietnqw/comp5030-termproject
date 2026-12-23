@@ -38,6 +38,8 @@ def main():
     parser.add_argument("--objects", help="P3: paste only the objects, with the masks in this file")
     parser.add_argument("--teacher-objects", action="store_true", help="the teacher sees only the object, on grey, as "
                         "in VINO (arXiv 2603.07222)")
+    parser.add_argument("--teacher-temp", type=float, default=0.07, help="the teacher's temperature after 30 epochs; "
+                        "0.04 keeps it from rising, against collapse to a flat output")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
     args = parser.parse_args()
@@ -82,7 +84,7 @@ def main():
 
     log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, patch_loss=args.patch_loss, paste=args.paste,
         paste_share=args.paste_share, paste_large=args.paste_large, objects=args.objects,
-        teacher_objects=args.teacher_objects,
+        teacher_objects=args.teacher_objects, teacher_temp=args.teacher_temp,
         swap_from=args.swap_from, batch=BATCH, gpu=torch.cuda.get_device_name())
     parts = {"student": student, "teacher": teacher, "optimizer": optimizer, "loss": loss_fn, "patch_loss": patch_loss_fn}
     first_epoch, minutes_before = 0, 0
@@ -95,7 +97,7 @@ def main():
         log(resumed_after_epoch=first_epoch)
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(first_epoch, args.epochs):
-        teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
+        teacher_temp = 0.04 + (args.teacher_temp - 0.04) * min(1, epoch / 29)  # rises over the first 30 epochs
         sums = torch.zeros(4, device="cuda")
         for i, (crops, _) in enumerate(loader):
             step = epoch * len(loader) + i

@@ -552,3 +552,17 @@ the cause and test a fix.
 - **Rule fixed before the runs:** a variant goes on only with at least 77% CorLoc on the practice photos, clearly above
   P1's 67.6-70.1% (first set against P1's 69.7-73.3% on the first 1,000 photos, and kept for all 3,673). With six runs one can win by luck, so the winner is repeated with seeds 1 and 2. The test photos are
   scored once, after that. The total training of all rounds is reported.
+- **Problem: two runs collapsed.** By epoch 21 the KL of objectlarge100 was 0.05 (P1: 0.39), and by epoch 16 that of
+  teacherobject100 was 0.02: the teacher's output was nearly flat for every photo. Stopped both. A likely cause is the
+  teacher's temperature, which rises from 0.04 to 0.07 over 30 epochs and flattens its output; these two have the hardest
+  tasks. They run again with the temperature kept at 0.04 (`--teacher-temp 0.04`), as objectlarge100t04 and
+  teacherobject100t04. objectofficial100 was cancelled at its start: its result may not steer our choices, and it took
+  the place of a run that can count.
+- **Look at epoch 20** (all practice photos, seed 0; to check for collapse, not to choose the epoch we score):
+
+  | Epoch 20 | P1 | object100 | pasteall100 | pastelarge100 | objectlarge100 (stopped) |
+  |---|---|---|---|---|---|
+  | CorLoc | 56.2 | 57.2 | 66.8 | 54.8 | 50.8 |
+  | attention mask IoU | 19.0 | 22.1 | 36.2 | 25.6 | 14.1 |
+
+  Pasting all small crops looks best so far, so we added objectall100: all small crops, objects only.

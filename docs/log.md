@@ -673,3 +673,15 @@ the cause and test a fix.
 - **Next test:** `scripts/learn_objects.py`, the same classifier without labels: it learns from P1's own TokenCut masks on
   the Imagenette photos. The idea is from FOUND (arXiv 2212.07834) and SelfMask (arXiv 2203.12614). Its readout must
   also be given to our DINO and the official DINO, so that the comparison stays fair.
+- **First result of the learned classifier, P1 seed 0 (200 epochs), all practice photos, no labels:**
+
+  | | CorLoc | hard photos | size correlation |
+  |---|---|---|---|
+  | TokenCut | 69.2 | 37.9 | 0.28 |
+  | classifier on the keys, round 1 / 2 / 3 | 81.8 / 82.2 / 82.4 | 46.4 / 48.4 / 49.2 | 0.55 / 0.55 / 0.53 |
+  | classifier on blocks 6, 9, 12, round 1 / 2 / 3 | 80.3 / 80.9 / 81.1 | 44.8 / 45.2 / 45.2 | 0.54 |
+  | with correct masks (limit of this readout) | 86.1 | 68.3 | |
+
+  It is above the best fixed box (77.5) and better on the hard photos. Its boxes are still too big (median 0.66 of the
+  photo, the right ones about 0.53). Not a milestone yet: seeds 1 and 2, our DINO and the official DINO with the same
+  readout, an audit and the test photos are missing.

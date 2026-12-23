@@ -619,3 +619,17 @@ the cause and test a fix.
 - **Decisions:** from now on every method is also scored on those 826 photos, and must beat the best fixed box (rules
   10 and 11 in [milestones.md](milestones.md)). No more pasting variants. Next: score our DINO and all P1 seeds the same way, and find
   out where the preference for the middle comes from.
+- **P1's own gain is real, but smaller than CorLoc says.** All practice photos; "hard" are the 826 photos where the best
+  fixed box fails; "above shuffled" is CorLoc minus that of the same boxes shuffled between photos:
+
+  | | CorLoc | hard | above shuffled |
+  |---|---|---|---|
+  | untrained | 42.1 | 24.5 | 11.9 |
+  | our DINO, seeds 0 / 1 / 2 | 52.6 / 47.9 / 48.7 | 25.3 / 22.9 / 20.8 | 11.6 / 9.4 / 8.7 |
+  | P1, seeds 0 / 1 / 2 | 69.2 / 67.6 / 70.1 | 37.9 / 38.5 / 47.3 | 19.5 / 19.6 / 23.6 |
+  | official DINO | 96.0 | 96.7 | 43.9 |
+
+  Each P1 seed beats each DINO seed on the hard photos. Our DINO without pasting is no better there than an untrained
+  network. Part of P1's gain in CorLoc is boxes that suit the dataset better in general (shuffled: 46-50% against 39-41%).
+- **Next test:** `scripts/test_position.py` takes the part of the keys that all photos share at a position out of the
+  keys, measured on Imagenette without labels. If the boxes then follow the animal better, position is the cause.

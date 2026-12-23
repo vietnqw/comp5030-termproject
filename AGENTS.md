@@ -27,6 +27,7 @@ code is what the docs call a network.
 | `scripts/check_dino.py` | compares our DINO code with the authors' public code |
 | `scripts/train_supervised.py` | supervised training |
 | `scripts/evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
+| `scripts/test_position.py` | do our boxes follow the animal, or the middle of the photo? |
 | `scripts/find_objects.py` | object masks for the training photos, from a trained network |
 | `scripts/figures.py` | tables and plots for the report |
 | `tests/` | fast tests of `src/` and `scripts/` |

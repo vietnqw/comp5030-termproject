@@ -654,3 +654,22 @@ the cause and test a fix.
 - **Next test:** `scripts/probe_boxes.py` fits a linear classifier with the correct masks on half of the practice photos
   and draws boxes on the other half. It is a diagnostic, never a result. High on the hard photos: the animal is in the
   features and we need a better way to read or sharpen them. Low: the features must get better, by training.
+- **P3 did not help in any form** (all practice photos, seed 0): objectlarge100t04 68.4%, teacherobject100t04 65.4%, against 69.4%
+  for P1. Both trained without collapse this time. P3 is closed.
+- **The animal is in P1's features, and TokenCut misses much of it.** CorLoc / CorLoc on the hard photos with a linear
+  classifier on the last block's keys (correct masks of the other half of the practice photos; a diagnostic, not a result):
+
+  | | TokenCut (no labels) | classifier (correct masks) |
+  |---|---|---|
+  | our DINO | 52.6 / 25.3 | 77.2 / 54.0 |
+  | P1 | 69.2 / 37.9 | **86.1 / 68.3** |
+  | pastelarge100 | 74.5 / 34.8 | 79.9 / 57.7 |
+  | trained with labels (Imagenette categories) | not scored here | 75.4 / 62.2 |
+  | official DINO | 96.0 / 96.7 | 96.8 / 96.4 |
+
+  The patch's position alone gets 38.3 / 25.8 and an untrained network 7.3 / 9.7. P1 has the best features of our
+  networks on this test too, and pastelarge100 is clearly behind it, though its CorLoc was higher.
+- **What this says about the goal:** a better way to read P1 could give up to about 86%. For 90% the features must improve too.
+- **Next test:** `scripts/learn_objects.py`, the same classifier without labels: it learns from P1's own TokenCut masks on
+  the Imagenette photos. The idea is from FOUND (arXiv 2212.07834) and SelfMask (arXiv 2203.12614). Its readout must
+  also be given to our DINO and the official DINO, so that the comparison stays fair.

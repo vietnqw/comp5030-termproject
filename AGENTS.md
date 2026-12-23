@@ -29,6 +29,7 @@ code is what the docs call a network.
 | `scripts/evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
 | `scripts/test_position.py` | do our boxes follow the animal, or the middle of the photo? |
 | `scripts/probe_boxes.py` | diagnostic with the correct masks: are the features good enough to find the animal? |
+| `scripts/learn_objects.py` | finds objects with a linear classifier learned from our own TokenCut masks |
 | `scripts/find_objects.py` | object masks for the training photos, from a trained network |
 | `scripts/figures.py` | tables and plots for the report |
 | `tests/` | fast tests of `src/` and `scripts/` |

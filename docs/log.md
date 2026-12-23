@@ -747,3 +747,8 @@ the cause and test a fix.
   stays how to get more out of a small dataset; the test of the number of photos is a diagnosis, not the solution.
 - **Added, agreed with Viet:** our DINO without pasting on the same 2,367 and 4,734 photos, scored in the same way, against
   base100_s0 with all photos. This shows whether P1's lead grows, stays or shrinks with fewer photos.
+- **VOC07 complete** (CorLoc, TokenCut / learned classifier): P1 mean 40.6 / 47.0; our DINO seed 2 28.4 / 39.8, mean 30.3 / 39.7;
+  official DINO 68.6 / **64.5**. So the learned classifier helps all six of our networks but makes the official DINO 4 points
+  worse here, although it helped it on the pet photos (96.0 to 98.8). It is a better readout for weak features and for
+  photos with one main object, not a better readout in general. A likely reason, not tested: it takes the largest group, and VOC07
+  photos often show several objects.

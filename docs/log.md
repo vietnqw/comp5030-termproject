@@ -633,3 +633,7 @@ the cause and test a fix.
   network. Part of P1's gain in CorLoc is boxes that suit the dataset better in general (shuffled: 46-50% against 39-41%).
 - **Next test:** `scripts/test_position.py` takes the part of the keys that all photos share at a position out of the
   keys, measured on Imagenette without labels. If the boxes then follow the animal better, position is the cause.
+- **Stopped both pastealllarge100 runs at epoch 8:** their KL was 0.02 and 0.04 and still falling (pasteall100 0.16,
+  pastelarge100 0.13 at that epoch), so they were near a collapse, though the one with temperature 0.04 might have
+  recovered, as teacherobject100t04 did. More pasting is no longer a direction we follow, so their scores would not have
+  changed a decision. pastelarge100t04 goes on: objectlarge100t04 must be compared with it.

@@ -705,3 +705,19 @@ the cause and test a fix.
 - **Did:** `scripts/learn_objects.py` keeps only the chosen version (keys, one round) and has the three controls the
   audit asked for, VOC07, mask IoU, upside-down photos and the time it takes. The classifier now draws other random cuts than
   before, so its scores can differ slightly.
+- **Controlled run of the learned classifier** (all practice photos; hard: the 771 photos where the 79.0% box fails):
+
+  | | CorLoc | hard | IoU 0.7 | mask IoU |
+  |---|---|---|---|---|
+  | P1, seeds 0 / 1 / 2 | 81.4 / 79.7 / 78.0, mean 79.7 | 43.1 / 45.3 / 54.5 | 54.1 / 53.2 / 51.5 | 67.9 / 65.8 / 62.7 |
+  | our DINO, seeds 0 / 1 / 2 | 70.4 / 54.7 / 63.3, mean 62.8 | 44.2 / 43.2 / 45.1 | 43.2 / 31.9 / 38.6 | 53.3 / 42.3 / 49.1 |
+  | official DINO | 98.8 | 96.6 | 90.6 | 89.8 |
+
+  - Pasting still matters with this readout: each P1 seed beats each seed of our DINO. But on the hard photos seeds 0 and 1
+    of P1 are no better than our DINO.
+  - Controls for P1, seeds 0 / 1: the largest group with TokenCut 70.9 / 69.2; position only 64.1 / 66.3 (hard: 11.5 /
+    10.0); without the edge rule 77.6 / 73.5 (hard: 47.3 / 48.5). So the learning gives the gain, not the choice of group or
+    the position. The edge rule helps the total and costs 3-4 points on the hard photos.
+  - 79.7% is not clearly above the best fixed box (79.0%), so this alone is not recorded.
+- **Next step, running:** `scripts/train_objects.py` trains the network itself on its own masks, with half of the photos
+  shrunk and pasted together with their masks. Seed 0, with two ablations: without pasting, and only a new linear layer.

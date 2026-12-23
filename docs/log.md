@@ -758,3 +758,17 @@ the cause and test a fix.
   Learned classifier: 44.4 (hard 44.0), **below** TokenCut's 48.4 (hard 20.1); P1 with the same 100 epochs gets 79.0
   (42.3). So the classifier does not always help: it learns from the network's own TokenCut masks, and those of plain DINO
   are poor (our DINO with 200 epochs varies from 54.7 to 70.4 with it).
+- **Control pastelarge100t04** (P1 also on large crops, temperature kept at 0.04; seed 0, 100 epochs; CorLoc / hard, on the 771
+  photos):
+
+  | | TokenCut | learned classifier | correct masks (diagnostic) |
+  |---|---|---|---|
+  | P1 | 69.4 / 37.2 | 79.0 / 42.3 | 83.7 / 62.9 |
+  | also on large crops | 74.5 / 33.1 | not run | not run |
+  | also on large crops, temperature 0.04 | 72.4 / 46.7 | 78.7 / 54.0 | 83.6 / 63.7 |
+
+  - With the same pasting, 0.04 gives 14 points more on the hard photos than the rising temperature. It is no better
+    than P1 in total, and its features are no better with correct masks. What changes is how easily the animal is found
+    without labels.
+  - One seed. P1's own seeds differ as much on the hard photos (43.1 / 45.3 / 54.5 with the learned classifier), so this
+    decides nothing yet. objectlarge100t04 (68.4) is below its proper control, so P3 stays closed.

@@ -483,3 +483,16 @@ the cause and test a fix.
 - **GPU:** trained on a P100 (the A100 budget is used). The run is compared per epoch, not per GPU-hour. Checked
   first: P1 with seed 0 on a P100 gave the same loss and teacher entropy as on the A100 to 4 decimals for 5 epochs
   (epoch 5: 10.9654 and 10.6949 on both), at 4.4 minutes per epoch (A100: 0.73).
+- **Checked (P100, 7 h 16 min, seed 0, practice photos):**
+
+  | 100 epochs, seed 0 | CorLoc | TokenCut mask IoU | object margin | split follows the animal | class token: animal minus background | attention mask IoU |
+  |---|---|---|---|---|---|---|
+  | our DINO | 49.2 | 33.6 | 0.45 | 0.44 | -0.35 | 34.4 |
+  | paste, mixed target | 48.2 | 31.1 | 0.51 | 0.48 | -0.38 | 20.2 |
+  | P1: paste, one-photo target | 71.1 | 55.7 | 0.73 | 0.64 | +0.16 | 20.3 |
+
+- **Result by the rule fixed before training:** 48.2% is below 55%, so P1 needs its one-photo target. The mixed run
+  pastes in the same way as P1; only the target differs, and the whole gain is gone. The attention mask gets as bad as
+  P1's, so pasting flattens the attention even when it does not help to find the object.
+- **What this does not show:** it is one seed. The result fits our explanation (a mixed target can be matched without
+  telling the two photos apart), but we did not measure that separation directly.

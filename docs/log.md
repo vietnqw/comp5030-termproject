@@ -752,3 +752,9 @@ the cause and test a fix.
   worse here, although it helped it on the pet photos (96.0 to 98.8). It is a better readout for weak features and for
   photos with one main object, not a better readout in general. A likely reason, not tested: it takes the largest group, and VOC07
   photos often show several objects.
+- **Our DINO with all photos, 100 epochs, seed 0 (reference for the data test):** classifier with correct masks 73.8 (hard 51.6), against
+  83.7 (62.9) for P1. So P1's features hold more about the animal on the hard photos too, which the learned classifier
+  does not bring out yet (it is about equal for both there). One seed.
+  Learned classifier: 44.4 (hard 44.0), **below** TokenCut's 48.4 (hard 20.1); P1 with the same 100 epochs gets 79.0
+  (42.3). So the classifier does not always help: it learns from the network's own TokenCut masks, and those of plain DINO
+  are poor (our DINO with 200 epochs varies from 54.7 to 70.4 with it).

@@ -782,3 +782,27 @@ the cause and test a fix.
 
   P1's features do not improve with more photos in this range, at this number of steps. **Our guess that the number of photos
   is the limit is wrong here.** TokenCut's masks and the learned classifier used all 9,469 photos in each row.
+- **Data test complete** (seed 0, same number of steps, CorLoc / hard):
+
+  | Photos | | TokenCut | learned classifier | correct masks (diagnostic) |
+  |---|---|---|---|---|
+  | 2,367 | our DINO | 48.5 / 21.9 | 47.1 / 38.8 | 71.8 / 47.2 |
+  | | P1 | 68.6 / 41.1 | 76.0 / 46.7 | 83.6 / 63.2 |
+  | 4,734 | our DINO | 51.0 / 23.6 | 50.0 / 41.8 | 75.3 / 49.3 |
+  | | P1 | 75.4 / 43.3 | 80.5 / 45.9 | 83.7 / 62.1 |
+  | 9,469 | our DINO | 48.4 / 20.1 | 44.4 / 44.0 | 73.8 / 51.6 |
+  | | P1 | 69.4 / 37.2 | 79.0 / 42.3 | 83.7 / 62.9 |
+
+  - By the rule set before the runs, P1's lead stays with fewer photos: 20 / 24 / 21 points with TokenCut and 12 / 8 / 10
+    with correct masks. On every total score P1 with 2,367 photos beats our DINO with all 9,469.
+  - Neither method clearly gains from more photos in this range. So this is not "P1 needs less data to catch up": pasting
+    helps by about the same amount at each size.
+  - One seed each; the claim needs seeds 1 and 2.
+- **Proposal, not submitted: is the length of training the limit?**
+  - Why: with 200 instead of 100 epochs the correct-mask score rises for P1 (83.7 to 86.1) and for our DINO (73.8 to
+    77.2), seed 0. The number of photos does not matter, so the number of steps is the next candidate.
+  - Run: P1, seed 0, 400 epochs, nothing else changed. About 29 hours on one P100 (saved after each epoch).
+  - What each result means: correct masks at 88% or more, and the learned classifier above 81.4: length is a lever, repeat it
+    with our DINO at the same length and more seeds. Below 87%: training longer is closed, and the method or network must
+    change. In between: undecided, no more seeds without a new reason.
+  - What to expect: about 88-89% with correct masks if the trend holds. This alone would not give 90% without labels.

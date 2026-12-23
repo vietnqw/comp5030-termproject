@@ -46,7 +46,11 @@ def main():
     if args.teacher_objects and not args.objects:
         parser.error("--teacher-objects needs --objects")
     torch.manual_seed(args.seed)
-    args.out.mkdir(parents=True)  # fails if the folder exists, so a run is never overwritten
+    # Cheaha sometimes kills jobs. The state of an unfinished run is saved after every epoch, and the same command
+    # goes on from there. Without a saved state, this fails if the folder exists, so a run is never overwritten.
+    state_path = args.out / "state.pth"
+    if not state_path.exists():
+        args.out.mkdir(parents=True)
 
     crops = Crops(args.small_crops)
     photos = PhotosWithObjects(args.objects, crops) if args.objects else imagenette("train", crops)
@@ -80,8 +84,17 @@ def main():
         paste_share=args.paste_share, paste_large=args.paste_large, objects=args.objects,
         teacher_objects=args.teacher_objects,
         swap_from=args.swap_from, batch=BATCH, gpu=torch.cuda.get_device_name())
+    parts = {"student": student, "teacher": teacher, "optimizer": optimizer, "loss": loss_fn, "patch_loss": patch_loss_fn}
+    first_epoch, minutes_before = 0, 0
+    if state_path.exists():
+        state = torch.load(state_path, map_location="cpu", weights_only=True)
+        for name, part in parts.items():
+            part.load_state_dict(state[name])
+        first_epoch, minutes_before = state["epoch"], state["minutes"]
+        torch.manual_seed(args.seed + 1000 * first_epoch)  # new random crops, not those of the first epochs again
+        log(resumed_after_epoch=first_epoch)
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
-    for epoch in range(args.epochs):
+    for epoch in range(first_epoch, args.epochs):
         teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
         sums = torch.zeros(4, device="cuda")
         for i, (crops, _) in enumerate(loader):
@@ -151,11 +164,16 @@ def main():
         loss, entropy, patch_loss, patch_entropy = (sums / len(loader)).tolist()
         # Collapse: the student matches the teacher perfectly (kl near 0) because all outputs are the same.
         # patch_loss counts crops with no hidden patch as 0, so it is about half the loss of a masked crop.
+        minutes = minutes_before + (time.time() - start) / 60
         log(epoch=epoch + 1, loss=loss, teacher_entropy=entropy, kl=loss - entropy, patch_loss=patch_loss,
-            patch_teacher_entropy=patch_entropy, minutes=(time.time() - start) / 60)
+            patch_teacher_entropy=patch_entropy, minutes=minutes)
         if (epoch + 1) % 20 == 0:
             torch.save(teacher["vit"].state_dict(), args.out / f"epoch_{epoch + 1:03d}.pth")
+        state = {name: part.state_dict() for name, part in parts.items()} | {"epoch": epoch + 1, "minutes": minutes}
+        torch.save(state, args.out / "state.tmp")
+        (args.out / "state.tmp").rename(state_path)  # a kill while saving leaves the last state intact
     torch.save(teacher["vit"].state_dict(), args.out / "final.pth")
+    state_path.unlink()
 
 
 if __name__ == "__main__":

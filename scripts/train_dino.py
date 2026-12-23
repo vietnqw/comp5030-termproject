@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 
 from src.data import PhotosWithObjects, imagenette
 from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, random_masks,
@@ -42,6 +42,8 @@ def main():
                         "0.04 keeps it from rising, against collapse to a flat output")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
+    parser.add_argument("--photos", type=int, help="train on only this many photos, repeated so that an epoch still has "
+                        "the same number of steps: does more data help?")
     args = parser.parse_args()
     if (args.objects or args.paste_large) and args.paste != "photo":
         parser.error("--objects and --paste-large need --paste")
@@ -56,6 +58,9 @@ def main():
 
     crops = Crops(args.small_crops)
     photos = PhotosWithObjects(args.objects, crops) if args.objects else imagenette("train", crops)
+    if args.photos:
+        order = torch.randperm(len(photos), generator=torch.Generator().manual_seed(0))[:args.photos]
+        photos = Subset(photos, order.repeat(-(-len(photos) // args.photos))[:len(photos)].tolist())
     loader = DataLoader(photos, BATCH, shuffle=True, drop_last=True, num_workers=10, persistent_workers=True,
                         pin_memory=True)
 
@@ -85,7 +90,7 @@ def main():
     log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, patch_loss=args.patch_loss, paste=args.paste,
         paste_share=args.paste_share, paste_large=args.paste_large, objects=args.objects,
         teacher_objects=args.teacher_objects, teacher_temp=args.teacher_temp,
-        swap_from=args.swap_from, batch=BATCH, gpu=torch.cuda.get_device_name())
+        swap_from=args.swap_from, photos=args.photos, batch=BATCH, gpu=torch.cuda.get_device_name())
     parts = {"student": student, "teacher": teacher, "optimizer": optimizer, "loss": loss_fn, "patch_loss": patch_loss_fn}
     first_epoch, minutes_before = 0, 0
     if state_path.exists():

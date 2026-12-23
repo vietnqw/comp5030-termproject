@@ -721,3 +721,18 @@ the cause and test a fix.
   - 79.7% is not clearly above the best fixed box (79.0%), so this alone is not recorded.
 - **Next step, running:** `scripts/train_objects.py` trains the network itself on its own masks, with half of the photos
   shrunk and pasted together with their masks. Seed 0, with two ablations: without pasting, and only a new linear layer.
+- **Training the network on its own masks did not help** (P1 seed 0, 20 epochs, one round, all practice photos):
+
+  | | CorLoc | hard | IoU 0.7 | mask IoU |
+  |---|---|---|---|---|
+  | the linear classifier that made the masks | 81.4 | 43.1 | 54.1 | 67.9 |
+  | network trained on them, with shrinking and pasting | 78.9 | 43.6 | 53.8 | 67.7 |
+  | without pasting | 79.6 | 44.7 | 55.0 | 68.3 |
+  | only a new linear layer | 79.2 | 43.8 | 51.2 | 65.1 |
+
+  It repeats the masks it was given. Even small objects with known masks do not help on the hard photos.
+- **Step back.** With correct masks P1's features reach 86% (68% on the hard photos), so better features are needed for
+  90%. The official DINO saw about 1.28 million photos, ours 9,469. **Test: how much depends on the number of photos?** P1
+  with 2,367 and 4,734 photos (`--photos`), repeated so that all runs have the same number of steps, against P1 with all
+  9,469 (paste100_s0). We compare the probe with correct masks, TokenCut and the learned classifier. If the scores still
+  rise steeply up to 9,469, more photos would help more than more tricks.

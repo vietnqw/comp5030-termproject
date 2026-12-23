@@ -481,7 +481,7 @@ the cause and test a fix.
   crop, so it should not force the network to tell A's pixels from B's. Fixed before training: if CorLoc (seed 0, 100
   epochs) is at most 55%, P1 needs its one-photo target; if at least 65%, pasting alone is enough.
 - **GPU:** trained on a P100 (the A100 budget is used). The run is compared per epoch, not per GPU-hour. Checked
-  first: P1 with seed 0 on a P100 gave the same loss and teacher entropy as on the A100 to 4 decimals for 5 epochs
+  first: P1 with seed 0 on a P100 gave the same loss and teacher entropy as on the A100, within 0.0005, for 5 epochs
   (epoch 5: 10.9654 and 10.6949 on both), at 4.4 minutes per epoch (A100: 0.73).
 - **Checked (P100, 7 h 16 min, seed 0, practice photos):**
 
@@ -496,3 +496,21 @@ the cause and test a fix.
   P1's, so pasting flattens the attention even when it does not help to find the object.
 - **What this does not show:** it is one seed. The result fits our explanation (a mixed target can be matched without
   telling the two photos apart), but we did not measure that separation directly.
+
+### Task 22: Compare P1 with earlier work, and write it up
+- **Did:** read the method sections of the papers closest to P1, drew three figures from the saved scores
+  (`scripts/figures.py`) and wrote a draft report section, [report-improvement.md](report-improvement.md). Tests:
+  `tests/test_figures.py`.
+- **Checked:**
+  - **Keeping the target of one photo is not new.** DiLo, Ryali et al., InsLoc, CP2 and RegionCL do it. But the first
+    two cut out the object with a saliency method, and the other three read the features inside the known box or mask.
+    HEXA, Un-Mix and SDMP give no such hint, but mix the target. We found no method with a random crop, a one-photo
+    target and no hint. Our search was not exhaustive, so we do not claim to be first.
+  - **SDMP (arXiv 2206.07692) is the closest:** it mixes half of DINO's small crops, with a mixed target. Our mixed
+    control (task 21) resembles it.
+  - **That self-supervised networks rely on the background is known** (DiLo). What we add is the test at small scale and
+    the controls.
+  - **The first block separates the runs that localize from the others:** its attention on the animal is 1.43-1.61 in
+    all five runs with P1 (3 seeds at 200 epochs, soft and hard edges at 100), and 0.95-1.09 in our DINO (3 seeds, and
+    100 epochs), paste on grey and the mixed target.
+- **Decisions:** the report claims the diagnosis at small scale and the two controls, not a new augmentation.

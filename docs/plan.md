@@ -76,6 +76,7 @@ the same rules: decisions on the practice photos, the test photos scored once, 3
 | 19 | Confirm P1: 3 seeds, 200 epochs, against our 200-epoch DINO | runs `scripts/train_dino.py --paste` | done: improves and localizes; masks worse |
 | 20 | Ablations of P1: paste on grey, paste with hard edges (seed 0, 100 epochs) | `scripts/train_dino.py --paste grey / hard` | done: the other photo is what helps |
 | 21 | Ablation of P1 with a mixed target, as in Un-Mix (seed 0, 100 epochs, P100) | `scripts/train_dino.py --paste mixed` | done: P1 needs the one-photo target |
+| 22 | Compare P1 with earlier work; figures and a draft report section | `scripts/figures.py`, `docs/report-improvement.md` | draft done; to be reviewed |
 
 Fixed before any test photo is scored:
 - **Control:** our DINO trained for the same GPU time as the fix, 3 seeds. The 200-epoch runs give the same-epoch

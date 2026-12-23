@@ -685,3 +685,16 @@ the cause and test a fix.
   It is above the best fixed box (77.5) and better on the hard photos. Its boxes are still too big (median 0.66 of the
   photo, the right ones about 0.53). Not a milestone yet: seeds 1 and 2, our DINO and the official DINO with the same
   readout, an audit and the test photos are missing.
+- **Seeds 1 and 2, and the same readout for the others** (keys, round 1; practice photos, CorLoc / hard photos):
+
+  | | TokenCut | learned classifier |
+  |---|---|---|
+  | P1, seeds 0 / 1 / 2 | 69.2 / 67.6 / 70.1 | 81.8 / 79.5 / 78.1, mean 79.8 |
+  | the same, hard photos | 37.9 / 38.5 / 47.3 | 46.4 / 47.1 / 55.3, mean 49.6 |
+  | our DINO, seed 0 | 52.6 / 25.3 | 71.4 / 45.2 |
+  | official DINO | 96.0 / 96.7 | 98.9 / 97.0 |
+
+  - Rounds 2 and 3 and the features of more blocks change the mean little, so we keep the simplest: last block's keys, one
+    round. This choice was made with the practice labels.
+  - **The readout helps our plain DINO as well,** by 19 points. On the hard photos P1 is then only 1 point ahead of it for
+    seed 0. Whether pasting still matters with this readout has to be shown with seeds 1 and 2 of our DINO.

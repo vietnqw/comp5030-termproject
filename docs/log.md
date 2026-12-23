@@ -745,3 +745,5 @@ the cause and test a fix.
   (66.7), so longer training may improve the features, which TokenCut did not show. One seed.
 - **Viet's point on more data:** showing that DINO works with more photos only repeats the DINO paper. The question
   stays how to get more out of a small dataset; the test of the number of photos is a diagnosis, not the solution.
+- **Added, agreed with Viet:** our DINO without pasting on the same 2,367 and 4,734 photos, scored in the same way, against
+  base100_s0 with all photos. This shows whether P1's lead grows, stays or shrinks with fewer photos.

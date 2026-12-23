@@ -566,3 +566,21 @@ the cause and test a fix.
   | attention mask IoU | 19.0 | 22.1 | 36.2 | 25.6 | 14.1 |
 
   Pasting all small crops looks best so far, so we added objectall100: all small crops, objects only.
+
+- **Results after 100 epochs** (all 3,673 practice photos, seed 0 only):
+
+  | Run | CorLoc | Attention mask IoU |
+  |---|---|---|
+  | P1 | 69.4 | 20.1 |
+  | object100 (P3) | 67.8 | 17.5 |
+  | pasteall100 | 73.3 | 33.8 |
+  | pastelarge100 | 74.5 | 34.2 |
+
+- **P3 did not help.** It is 1.6 points below P1, within the spread of P1's seeds, so there is no sign that the
+  object's own background is what holds P1 back. This was the reason for P3. Two runs with object masks are still going.
+- **More pasting looks better,** on small or on large crops, by 4-5 points with one seed each. Neither reaches the 77%
+  fixed before the runs, so neither goes on to more seeds alone.
+- **The epoch 20 look misled us about pastelarge100:** it was below P1 then and is the best now.
+- **Decisions:** stopped objectall100 after 15 minutes, because it builds on P3. Started instead, chosen after seeing these
+  scores: pastealllarge100 (all small crops, and all of the student's large crops) with the usual temperature, the same with
+  0.04, and pastelarge100 with 0.04, which shows what the temperature does alone. The 77% rule stays.

@@ -74,6 +74,46 @@ def find(vit, photo, classifiers):
         name: largest_group(score(x[kind]), h, w) for name, (kind, score) in classifiers.items()}
 
 
+def evaluate(vit, classifiers, photos):
+    """Scores each way of finding the object; the classifier named "learned" also on upside-down photos."""
+    dataset = VOC07() if photos == "voc07" else OxfordPet(photos)
+    rows = []
+    for photo, *answer in DataLoader(dataset, batch_size=None, num_workers=4):
+        height, width = photo.shape[1:]
+        size = torch.tensor([width, height, width, height])
+        mask, boxes = (None, answer[0]) if photos == "voc07" else (answer[0], answer[1][None])
+        row = {"fixed": box_iou(FIXED * size, boxes).max().item(), "size": [width, height], "right_boxes": boxes.tolist()}
+        for key, patches in find(vit, photo, classifiers).items():
+            box = patches_to_box(patches, height, width)
+            row[key] = {"box": box.tolist(), "iou": box_iou(box, boxes).max().item()}
+            if mask is not None:
+                row[key]["mask_iou"] = mask_iou(patches_to_pixels(patches, height, width), mask)
+        if mask is not None:
+            row["is_cat"] = answer[2]
+            turned = find(vit, photo.flip(1), classifiers)["learned"]
+            x1, y1, x2, y2 = boxes[0].tolist()
+            row["upside_down"] = box_iou(patches_to_box(turned, height, width),
+                                         torch.tensor([[x1, height - y2, x2, height - y1]])).item()
+        rows.append(row)
+
+    def share(values):
+        return 100 * sum(v >= 0.5 for v in values) / len(values)
+
+    scores = {"fixed": share([r["fixed"] for r in rows])}
+    for key in ["tokencut", "tokencut_largest", *classifiers]:
+        scores[key] = {"corloc": share([r[key]["iou"] for r in rows]),
+                       "corloc_hard": share([r[key]["iou"] for r in rows if r["fixed"] < 0.5]),
+                       "corloc_70": 100 * sum(r[key]["iou"] >= 0.7 for r in rows) / len(rows),
+                       "mean_iou": 100 * sum(r[key]["iou"] for r in rows) / len(rows)}
+        if photos != "voc07":
+            scores[key] |= {"mask_iou": 100 * sum(r[key]["mask_iou"] for r in rows) / len(rows),
+                            "corloc_cats": share([r[key]["iou"] for r in rows if r["is_cat"]]),
+                            "corloc_dogs": share([r[key]["iou"] for r in rows if not r["is_cat"]])}
+    if photos != "voc07":
+        scores["learned"]["corloc_upside_down"] = share([r["upside_down"] for r in rows])
+    return scores, rows
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("encoders", nargs="+")
@@ -86,42 +126,7 @@ def main():
         vit = load_encoder(source).cuda()
         classifiers, n_kept = learn(vit, f"data/results/objects/{name}_train.npz")
         minutes = (time.time() - start) / 60
-
-        dataset = VOC07() if args.photos == "voc07" else OxfordPet(args.photos)
-        rows = []
-        for photo, *answer in DataLoader(dataset, batch_size=None, num_workers=4):
-            height, width = photo.shape[1:]
-            size = torch.tensor([width, height, width, height])
-            mask, boxes = (None, answer[0]) if args.photos == "voc07" else (answer[0], answer[1][None])
-            row = {"fixed": box_iou(FIXED * size, boxes).max().item(), "size": [width, height], "right_boxes": boxes.tolist()}
-            for key, patches in find(vit, photo, classifiers).items():
-                box = patches_to_box(patches, height, width)
-                row[key] = {"box": box.tolist(), "iou": box_iou(box, boxes).max().item()}
-                if mask is not None:
-                    row[key]["mask_iou"] = mask_iou(patches_to_pixels(patches, height, width), mask)
-            if mask is not None:
-                row["is_cat"] = answer[2]
-                turned = find(vit, photo.flip(1), classifiers)["learned"]
-                x1, y1, x2, y2 = boxes[0].tolist()
-                row["upside_down"] = box_iou(patches_to_box(turned, height, width),
-                                             torch.tensor([[x1, height - y2, x2, height - y1]])).item()
-            rows.append(row)
-
-        def share(values):
-            return 100 * sum(v >= 0.5 for v in values) / len(values)
-
-        scores = {"fixed": share([r["fixed"] for r in rows])}
-        for key in ["tokencut", "tokencut_largest", *classifiers]:
-            scores[key] = {"corloc": share([r[key]["iou"] for r in rows]),
-                           "corloc_hard": share([r[key]["iou"] for r in rows if r["fixed"] < 0.5]),
-                           "corloc_70": 100 * sum(r[key]["iou"] >= 0.7 for r in rows) / len(rows),
-                           "mean_iou": 100 * sum(r[key]["iou"] for r in rows) / len(rows)}
-            if args.photos != "voc07":
-                scores[key] |= {"mask_iou": 100 * sum(r[key]["mask_iou"] for r in rows) / len(rows),
-                                "corloc_cats": share([r[key]["iou"] for r in rows if r["is_cat"]]),
-                                "corloc_dogs": share([r[key]["iou"] for r in rows if not r["is_cat"]])}
-        if args.photos != "voc07":
-            scores["learned"]["corloc_upside_down"] = share([r["upside_down"] for r in rows])
+        scores, rows = evaluate(vit, classifiers, args.photos)
         print(name, args.photos, json.dumps(scores, indent=1), flush=True)
         out = Path("data/results/learned") / args.photos / f"{name}.json"
         out.parent.mkdir(parents=True, exist_ok=True)

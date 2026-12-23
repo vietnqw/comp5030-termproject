@@ -144,3 +144,13 @@ def test_paste_takes_only_the_object():
     pasted, share = paste_on_others(images, everything, objects=objects)
     assert torch.allclose(share[0] / whole[0], torch.tensor(0.5), atol=0.05) and torch.allclose(share[1], whole[1])
     assert pasted[0].min() > 0.99 and pasted[0].max() > 1.99
+
+
+def test_a_mask_in_the_fourth_channel_is_pasted_like_its_photo():
+    torch.manual_seed(0)
+    # Each image's mask equals its first channel, so they must still be equal after pasting.
+    images = torch.rand(6, 3, 96, 96)
+    images = torch.cat([images, images[:, :1]], 1)
+    pasted, _ = paste_on_others(images, torch.tensor([True, False] * 3))
+    assert torch.allclose(pasted[:, 0], pasted[:, 3])
+    assert not torch.allclose(pasted[0], images[0])

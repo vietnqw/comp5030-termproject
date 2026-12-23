@@ -514,3 +514,32 @@ the cause and test a fix.
     all five runs with P1 (3 seeds at 200 epochs, soft and hard edges at 100), and 0.95-1.09 in our DINO (3 seeds, and
     100 epochs), paste on grey and the mixed target.
 - **Decisions:** the report claims the diagnosis at small scale and the two controls, not a new augmentation.
+
+### Task 23: Paste only the object (P3)
+- **Goal, set by Viet:** come close to the official DINO (97.0% CorLoc on the practice photos) without cheating: at
+  least 90%. Known ideas may be combined, with credit.
+- **Why P3:** P1 pastes a piece of photo A together with A's own background, so nothing teaches the network to tell
+  the object from its own background. More training does not fix this: P1 gets 71.1% after 100 epochs and 69.7-73.3%
+  after 200. P3 uses P1's own TokenCut masks to paste only the object. No labels and no official weights are used.
+- **Did:** `scripts/find_objects.py` finds the object in every Imagenette training photo with a trained network;
+  `--objects` trains from scratch with these masks. The teacher still sees whole photos.
+- **Checked (masks from P1, seed 0, 100 epochs):** on the practice photos 61% of the masks have an IoU above 0.5, but
+  21% are wrong (below 0.2). Wrong masks often lie along the photo's edge. Leaving out masks that cover more than 20%
+  of the edge keeps 77% of the practice photos, with 7% wrong, and 82% of the training photos. In those, 82% of
+  random small crops are at least 20% object. A photo or crop that fails either check is pasted whole, as in P1.
+- **Problems:** a new test found that the mask faded the edge of a pasted crop a second time. Fixed before any run
+  started.
+- **Runs (P100, seed 0, 100 epochs each):**
+
+  | Run | Change from P1 | Question |
+  |---|---|---|
+  | object100 | pastes only the object | does P3 beat P1? |
+  | objectlarge100 | same, also on the student's large crops | does it help more on large crops? |
+  | teacherobject100 | same as object100, and the teacher sees only the object, on grey | is the background in the target what holds us back? (as in VINO, arXiv 2603.07222) |
+  | pastelarge100 | P1 on the large crops too | does a stronger P1 do it? |
+  | pasteall100 | P1 on all small crops, not half | same |
+  | objectofficial100 | object100 with the official DINO's masks | how far could better masks take us? Diagnostic only, never reported as our model |
+
+- **Rule fixed before the runs:** a variant goes on only with at least 77% CorLoc on the practice photos, clearly above
+  P1's 69.7-73.3%. With six runs one can win by luck, so the winner is repeated with seeds 1 and 2. The test photos are
+  scored once, after that. The total training of all rounds is reported.

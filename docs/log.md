@@ -584,3 +584,17 @@ the cause and test a fix.
 - **Decisions:** stopped objectall100 after 15 minutes, because it builds on P3. Started instead, chosen after seeing these
   scores: pastealllarge100 (all small crops, and all of the student's large crops) with the usual temperature, the same with
   0.04, and pastelarge100 with 0.04, which shows what the temperature does alone. The 77% rule stays.
+- **Where the runs still fail:** CorLoc on the practice photos, split into five equal groups by how much of the photo the
+  animal's box covers (seed 0):
+
+  | Box / photo | under 32% | 32-46% | 46-59% | 59-72% | over 72% |
+  |---|---|---|---|---|---|
+  | official DINO | 97.4 | 98.4 | 97.4 | 96.5 | 90.3 |
+  | our DINO (200 epochs) | 18.6 | 41.3 | 63.9 | 71.9 | 67.3 |
+  | P1 | 34.4 | 71.4 | 81.9 | 84.9 | 74.6 |
+  | pasteall100 | 34.1 | 75.5 | 88.0 | 86.0 | 83.0 |
+  | pastelarge100 | 32.8 | 76.7 | 88.0 | 88.7 | 86.1 |
+
+  The two better runs gain on every group except the smallest animals, where they are no better than P1 and about 64
+  points below the official DINO. That group alone holds about 13 of the 21.5 points between pastelarge100 and the
+  official DINO. So 90% is out of reach without fixing small animals.

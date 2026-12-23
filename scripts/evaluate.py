@@ -49,7 +49,8 @@ def score_objects(vit, photos):
         height, width = photo.shape[1:]
         boxes = answer[0] if photos == "voc07" else answer[1][None]
         whole_photo = torch.tensor([0, 0, width, height])
-        row = {"box_iou": box_iou(box, boxes).max().item(), "whole_photo_iou": box_iou(whole_photo, boxes).max().item()}
+        row = {"box_iou": box_iou(box, boxes).max().item(), "whole_photo_iou": box_iou(whole_photo, boxes).max().item(),
+               "box": box.tolist(), "right_boxes": boxes.tolist(), "size": [width, height]}
         if photos != "voc07":
             mask, _, is_cat = answer
             row |= {"mask_iou": mask_iou(pixels, mask), "is_cat": is_cat,

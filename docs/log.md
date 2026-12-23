@@ -772,3 +772,13 @@ the cause and test a fix.
     without labels.
   - One seed. P1's own seeds differ as much on the hard photos (43.1 / 45.3 / 54.5 with the learned classifier), so this
     decides nothing yet. objectlarge100t04 (68.4) is below its proper control, so P3 stays closed.
+- **Data test, P1 half** (seed 0, 100 epochs' worth of steps, CorLoc / hard):
+
+  | Photos | TokenCut | learned classifier | correct masks (diagnostic) |
+  |---|---|---|---|
+  | 2,367 | 68.6 / 41.1 | 76.0 / 46.7 | 83.6 / 63.2 |
+  | 4,734 | 75.4 / 43.3 | 80.5 / 45.9 | 83.7 / 62.1 |
+  | 9,469 | 69.4 / 37.2 | 79.0 / 42.3 | 83.7 / 62.9 |
+
+  P1's features do not improve with more photos in this range, at this number of steps. **Our guess that the number of photos
+  is the limit is wrong here.** TokenCut's masks and the learned classifier used all 9,469 photos in each row.

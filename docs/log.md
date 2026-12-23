@@ -540,6 +540,8 @@ the cause and test a fix.
   | pasteall100 | P1 on all small crops, not half | same |
   | objectofficial100 | object100 with the official DINO's masks | how far could better masks take us? Diagnostic only, never reported as our model |
 
+- **Audit:** an independent reviewer accepted P1 with conditions; findings and fixes are in
+  [milestones.md](milestones.md). They changed the choice of methods to all 3,673 practice photos.
 - **Rule fixed before the runs:** a variant goes on only with at least 77% CorLoc on the practice photos, clearly above
   P1's 69.7-73.3%. With six runs one can win by luck, so the winner is repeated with seeds 1 and 2. The test photos are
   scored once, after that. The total training of all rounds is reported.

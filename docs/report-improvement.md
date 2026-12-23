@@ -25,7 +25,9 @@ That self-supervised networks rely on backgrounds is known: DiLo [1] shows it fo
 ## 2. The change
 Half of the student's small crops of a photo A are shrunk to 40-75% of their side and pasted, with soft edges, at a
 random place on a small crop of another photo B. The target stays the teacher's output for A. The teacher, the loss and
-all other settings are unchanged, and training takes the same time (74 minutes for 100 epochs with and without it).
+all other settings are unchanged, and training takes about 7% longer at 200
+epochs (149-151 minutes against 138-141). Our DINO trained for 240 epochs, which costs more time than this, does not
+localize either (section 7).
 
 On average B covers about two thirds of a pasted crop, and nothing tells the network where A is.
 
@@ -37,7 +39,7 @@ of the 3 seeds without it, and it "localizes" only if all 3 beat the whole-photo
 |---|---|---|---|
 | CorLoc, Pet test (whole-photo box: 53.4) | 52.8 / 48.1 / 45.5 | **69.3 / 66.3 / 70.6** | 95.8 |
 | CorLoc, VOC07 (whole-photo box: 30.8) | 31.1 / 31.5 / 28.4 | **40.0 / 40.6 / 41.3** | 68.6 |
-| Attention mask IoU, Pet test | **38.3 / 26.7 / 25.5** | 24.1 / 23.4 / 23.4 | 55.9 |
+| Attention mask IoU, Pet test (untrained: 29.7 / 29.2 / 25.5) | **38.3 / 26.7 / 25.5** | 24.1 / 23.4 / 23.4 | 55.9 |
 | TokenCut mask IoU, Pet practice photos | 35.9 / 30.6 / 29.4 | **51.6 / 51.2 / 55.9** | 88.7 |
 | 20-NN accuracy, Imagenette | **80.9 / 81.5 / 81.7** | 79.3 / 78.8 / 79.5 | 99.1 |
 
@@ -48,7 +50,8 @@ of the 3 seeds without it, and it "localizes" only if all 3 beat the whole-photo
 - It closes 42% of the gap to the official DINO on the Pet test photos, and 27% on VOC07.
 - **The gain is not from larger boxes.** It is largest where a large box cannot be right: +23 and +30 points on the two
   groups with the smallest animals (figure 2). Small objects are also where the official DINO is still far ahead.
-- **It has a cost.** 20-NN accuracy falls by about 2 points, and the attention mask gets worse (section 5).
+- **It has a cost.** 20-NN accuracy falls by about 2 points, and the attention mask gets worse, below that of an
+  untrained network (section 5).
 
 ![CorLoc by object size](figures/corloc_by_size.png)
 
@@ -78,8 +81,9 @@ The last block's class token looks at the animal less after pasting (1.06-1.09 t
 a side effect of pasting, not a part of what helps. The patches themselves separate the object better: TokenCut's own
 object patches, used as a mask, reach 51-56% against 29-36%.
 
-In the first block it is the other way around: the runs that localize attend to the animal 1.43-1.61 times as much, all
-others 0.95-1.09. A possible reason is that two pasted photos can be told apart by color and texture, which the first
+In the first block it is the other way around: the runs with paste and a one-photo target attend to the animal
+1.43-1.61 times as much, our DINO and the two controls that fail 0.95-1.09. This is not a general sign of localizing:
+the official DINO has 0.99, and networks that do not localize reach 1.36 (DINO without small crops). A possible reason is that two pasted photos can be told apart by color and texture, which the first
 blocks see. We did not test this.
 
 ## 6. Related work, and what is new
@@ -108,6 +112,10 @@ Pasting for self-supervised learning is not new, and neither is keeping the targ
 change matter for localization.
 
 ## 7. Limits
+- One sign of the change fades with training. After 100 epochs the class token is closer to the animal than to the
+  background (+0.16), after 200 it is close to neither (-0.04 to 0.00; our DINO: -0.27 to -0.28).
+- We compared about 30 networks on the same 1,000 practice photos, which cover only 21 of the 37 breeds. P1's CorLoc is
+  2.8 points lower on the test photos (68.8%) than on these (71.6%).
 - The controls use one seed. Their gap (21 points or more) is much larger than the spread of the seeds at 200 epochs (6
   points for our DINO), but we did not repeat them.
 - In a first screen (seed 0, 100 epochs) the change passed our CorLoc check by a wide margin but failed two of the

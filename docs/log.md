@@ -598,3 +598,24 @@ the cause and test a fix.
   The two better runs gain on every group except the smallest animals, where they are no better than P1 and about 64
   points below the official DINO. That group alone holds about 13 of the 21.5 points between pastelarge100 and the
   official DINO. So 90% is out of reach without fixing small animals.
+
+- **Problem, a baseline we had missed: a fixed box in the middle of every photo beats all our networks.** On the
+  practice photos a central box with 75% of the photo's width and height gets 75.4%, and the best one we tried (65% x
+  80%, chosen with the practice labels) 77.5%. Until now we compared only with a box around the whole photo (54.2%).
+- **How we found it:** the boxes of the runs on small animals. 84-89% of the failures cover the animal but are too big. The
+  median box covers 0.49-0.50 of the photo when the animal's own box covers 0.23. Our boxes hardly follow the animal: the
+  correlation between the size of our box and of the right one is 0.19-0.24 (official DINO 0.81).
+
+  | Practice photos, seed 0 | CorLoc | boxes shuffled between photos | on the 826 photos where the best fixed box fails |
+  |---|---|---|---|
+  | official DINO | 96.0 | 52.0 | 96.7 |
+  | P1 | 69.4 | 51.5 | 38.9 |
+  | pasteall100 | 73.3 | 57.8 | 36.4 |
+  | pastelarge100 | 74.5 | 60.3 | 34.7 |
+
+- **So the gain from more pasting is not better localization.** The boxes became more alike, which suits photos with the
+  animal in the middle. Where that guess is wrong, both runs are worse than P1. This replaces the "more pasting looks
+  better" above.
+- **Decisions:** from now on every method is also scored on those 826 photos, and must beat the best fixed box (rules
+  10 and 11 in [milestones.md](milestones.md)). No more pasting variants. Next: score our DINO and all P1 seeds the same way, and find
+  out where the preference for the middle comes from.

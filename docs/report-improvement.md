@@ -6,6 +6,9 @@ its small crops on another photo while keeping the target, raises CorLoc on the 
 to 68.8% (mean of 3 seeds) and on VOC07 from 30.3% to 40.6%. Two controls show what the change needs: the other photo,
 and a target that describes only one of the two photos.
 
+**Important limit, found on 23 Dec:** a fixed box in the middle of every photo gets 77.5% on the Pet practice photos, more
+than P1 (68.9%). P1's boxes follow the size and place of the animal only weakly (section 7).
+
 ## 1. What goes wrong
 We compared our DINO with the official one on 1,000 practice photos (Pet, trainval split).
 
@@ -112,6 +115,11 @@ Pasting for self-supervised learning is not new, and neither is keeping the targ
 change matter for localization.
 
 ## 7. Limits
+- **P1 does not beat a fixed box in the middle of the photo.** On all practice photos the best such box (65% x 80% of the
+  photo, chosen with the practice labels) gets 77.5%, and one with 75% of each side 75.4%. P1, seed 0 with 100 epochs, gets
+  69.4%, and 38.9% on the 826 photos where the best fixed box fails (official DINO: 96.7%). The sizes of its boxes and the right ones have
+  a correlation of 0.24 (official: 0.81). Our rule for "localizes" (section 3) used only the whole-photo box, which is
+  too weak a baseline for these photos.
 - One sign of the change fades with training. After 100 epochs the class token is closer to the animal than to the
   background (+0.16), after 200 it is close to neither (-0.04 to 0.00; our DINO: -0.27 to -0.28).
 - We compared about 30 networks on the same 1,000 practice photos, which cover only 21 of the 37 breeds. P1's CorLoc is

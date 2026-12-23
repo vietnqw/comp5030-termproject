@@ -18,6 +18,12 @@ photo 54.2%. The ranges are 70-79%, 80-89% and 90-99%.
 8. **Other scores.** TokenCut mask IoU, attention mask IoU, 20-NN, median box size, upside-down photos, cats and dogs, and
    VOC07 are reported. 20-NN may fall at most 5 points below our DINO's, and VOC07 may not fall.
 9. **The test photos are scored once per method, after it is fixed,** and never used to choose between methods.
+10. **Better than looking at nothing.** Practice CorLoc must be above the best fixed box in the middle of every photo:
+    77.5% (65% x 80% of the photo, chosen with the practice labels). So 70-77.5% counts for nothing.
+11. **Right where the guess is wrong.** CorLoc on the 826 practice photos where that fixed box fails is reported (official
+    DINO 96.7%, P1 seed 0 38.9%), and must be above P1's.
+
+Rules 10 and 11 were added on 23 Dec, after we found that our boxes mostly mark the middle of the photo.
 
 Each range keeps its best method. A better one replaces it, and the old one stays listed.
 
@@ -28,7 +34,8 @@ Each range keeps its best method. A better one replaces it, and the old one stay
 | 90-99% | | | | | | not reached |
 
 **Just below the first range:** P1 (paste on another photo, 200 epochs) gets 68.8% on the test photos (69.3 / 66.3 / 70.6)
-and 68.9% on all practice photos (69.2 / 67.6 / 70.1). Its audit accepted it with conditions.
+and 68.9% on all practice photos (69.2 / 67.6 / 70.1). Its audit accepted it with conditions,
+but neither we nor the audit compared it with a fixed box in the middle of the photo, which beats it (77.5% on the practice photos).
 
 ## Audit of P1 and P3, 23 Dec
 The reviewer recomputed P1's gain from the raw scores of each photo and found no bug that inflates it: +16.5, +18.2 and

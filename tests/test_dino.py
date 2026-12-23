@@ -120,3 +120,27 @@ def test_swap_background_keeps_the_mask_and_takes_the_rest_from_the_neighbour():
     large = torch.rand(2, 3, 64, 48)
     mask = attention_mask(encode(build_vit().eval(), large)[2])
     assert swap_background(large, mask, torch.ones(2, dtype=torch.bool)).shape == large.shape
+
+
+def test_object_mask_is_cut_like_the_photo():
+    torch.manual_seed(0)
+    half = Image.new("L", (400, 320))
+    half.paste(255, (0, 0, 200, 320))  # the photo and its mask are both white on the left half
+    for crop in Crops(6)(half.convert("RGB"), half)[2:]:
+        white, mask = crop[:3].mean(0), crop[3]
+        if 0.1 < mask.mean() < 0.9:
+            assert torch.corrcoef(torch.stack([white, mask]).flatten(1))[0, 1] > 0.9
+
+
+def test_paste_takes_only_the_object():
+    torch.manual_seed(0)
+    images = torch.stack([torch.full((3, 96, 96), float(v)) for v in (1, 2)])
+    objects = torch.zeros(2, 1, 96, 96)
+    objects[0, :, :, :48] = 1  # half of the first image is object; the second has none, so it is pasted whole
+    everything = torch.ones(2, dtype=torch.bool)
+    torch.manual_seed(1)
+    _, whole = paste_on_others(images, everything)
+    torch.manual_seed(1)
+    pasted, share = paste_on_others(images, everything, objects=objects)
+    assert torch.allclose(share[0] / whole[0], torch.tensor(0.5), atol=0.05) and torch.allclose(share[1], whole[1])
+    assert pasted[0].min() > 0.99 and pasted[0].max() > 1.99

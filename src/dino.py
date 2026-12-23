@@ -34,15 +34,30 @@ class Crops:
         self.large = [crop(224, (0.4, 1.0), 1.0), crop(224, (0.4, 1.0), 0.1, T.RandomSolarize(128, p=0.2))]
         self.small = [crop(96, (0.05, 0.4), 0.5)] * n_small
 
-    def __call__(self, photo):
-        return [crop(photo) for crop in self.large + self.small]
+    def __call__(self, photo, object_mask=None):
+        """object_mask: a black and white picture of the photo's size. If given, it is cut in the same way as the photo
+        and added to each crop as a fourth channel."""
+        return [crop(photo) if object_mask is None else self.with_mask(crop, photo, object_mask)
+                for crop in self.large + self.small]
+
+    @staticmethod
+    def with_mask(crop, photo, object_mask):
+        start = torch.get_rng_state()
+        image = crop(photo)
+        end = torch.get_rng_state()
+        torch.set_rng_state(start)  # the same random numbers give the mask the same cut and flip
+        mask = T.functional.to_tensor(T.Compose(crop.transforms[:2])(object_mask))
+        torch.set_rng_state(end)
+        return torch.cat([image, mask])
 
 
-def paste_on_others(images, chosen, onto="photo"):
+def paste_on_others(images, chosen, onto="photo", objects=None):
     """Our change P1. Shrink each chosen image to 40-75% of its side and paste it, with soft edges, at a random place
     on the image before it in the batch. images: [n, 3, H, W], with no two neighbours from the same photo.
 
     Ablations: onto="grey" pastes on the mean colour instead of a photo; onto="hard" leaves out the soft edges.
+    Our change P3: objects, [n, 1, H, W], is 1 on each image's object. Only the object is then pasted, without its own
+    background. An image with less than 20% object is pasted whole, as in P1.
     Returns the images and, for each, the share of its area that is still its own photo (1 if not chosen)."""
     n, device = len(images), images.device
     side = torch.empty(n, device=device).uniform_(0.4, 0.75)
@@ -55,6 +70,9 @@ def paste_on_others(images, chosen, onto="photo"):
     shrunk = F.grid_sample(images, grid, align_corners=False)
     covered = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
     alpha = covered if onto == "hard" else F.avg_pool2d(covered, 9, 1, 4, count_include_pad=False)  # soft edges
+    if objects is not None:
+        enough = objects.mean((1, 2, 3), keepdim=True) >= 0.2
+        alpha = alpha * F.grid_sample(torch.where(enough, objects, 1.0), grid, align_corners=False)
     background = torch.zeros_like(images) if onto == "grey" else images.roll(1, 0)  # 0 is the mean after normalizing
     pasted = alpha * shrunk + (1 - alpha) * background
     # At the edge, shrunk is already faded by covered, so the photo's own weight there is alpha * covered.

@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
-from src.data import imagenette
+from src.data import PhotosWithObjects, imagenette
 from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, random_masks,
                       swap_background, update_teacher)
 from src.models import build_vit, encode
@@ -33,14 +33,22 @@ def main():
     parser.add_argument("--patch-loss", action="store_true", help="add iBOT's masked patch loss")
     parser.add_argument("--paste", nargs="?", const="photo", choices=["photo", "grey", "hard", "mixed"],
                         help="P1: paste half of the small crops on another photo (grey, hard, mixed: ablations)")
+    parser.add_argument("--paste-share", type=float, default=0.5, help="the share of crops that are pasted")
+    parser.add_argument("--paste-large", action="store_true", help="also paste the student's large crops")
+    parser.add_argument("--objects", help="P3: paste only the objects, with the masks in this file")
     parser.add_argument("--swap-from", type=int, help="P2: from this epoch, swap the background of half of the "
                         "student's large crops, outside the teacher's attention mask")
     args = parser.parse_args()
+    if (args.objects or args.paste_large) and args.paste != "photo":
+        parser.error("--objects and --paste-large need --paste")
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True)  # fails if the folder exists, so a run is never overwritten
 
-    loader = DataLoader(imagenette("train", Crops(args.small_crops)), BATCH, shuffle=True, drop_last=True,
-                        num_workers=10, persistent_workers=True, pin_memory=True)
+    crops = Crops(args.small_crops)
+    photos = PhotosWithObjects(args.objects, crops) if args.objects else imagenette("train", crops)
+    loader = DataLoader(photos, BATCH, shuffle=True, drop_last=True, num_workers=10, persistent_workers=True,
+                        pin_memory=True)
+
     def network(**kwargs):
         parts = {"vit": build_vit(**kwargs), "head": Head()}
         if args.patch_loss:
@@ -65,8 +73,8 @@ def main():
             f.write(json.dumps(values) + "\n")
 
     log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, patch_loss=args.patch_loss, paste=args.paste,
-        swap_from=args.swap_from, batch=BATCH,
-        gpu=torch.cuda.get_device_name())
+        paste_share=args.paste_share, paste_large=args.paste_large, objects=args.objects,
+        swap_from=args.swap_from, batch=BATCH, gpu=torch.cuda.get_device_name())
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(args.epochs):
         teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
@@ -80,10 +88,18 @@ def main():
 
             large = torch.cat(crops[:2]).cuda(non_blocking=True)
             small = torch.cat(crops[2:]).cuda(non_blocking=True) if args.small_crops else None
-            share = None
+            large_objects = small_objects = share = None
+            if args.objects:
+                large, large_objects = large[:, :3], large[:, 3:]
+                small, small_objects = small[:, :3], small[:, 3:]
+            student_large = large
+            if args.paste_large:
+                chosen = torch.rand(len(large), device="cuda") < args.paste_share
+                student_large, _ = paste_on_others(large, chosen, objects=large_objects)
             if args.paste:
                 # The student must still give photo A's code for a piece of A on photo B, so it cannot use B's scene.
-                small, share = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5, args.paste)
+                small, share = paste_on_others(small, torch.rand(len(small), device="cuda") < args.paste_share,
+                                               args.paste, small_objects)
             swap = args.swap_from is not None and epoch >= args.swap_from
             patch_loss = patch_entropy = torch.zeros((), device="cuda")
             with torch.autocast("cuda", torch.bfloat16):
@@ -105,7 +121,7 @@ def main():
                     features = [student["vit"](swap_background(large, attention_mask(attn), chosen))]
                 else:
                     teacher_out = teacher["head"](teacher["vit"](large))
-                    features = [student["vit"](large)]
+                    features = [student["vit"](student_large)]
                 if args.small_crops:
                     features.append(student["vit"](small))
                 student_out = student["head"](torch.cat(features))

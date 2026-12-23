@@ -74,3 +74,22 @@ bug and no label leak. The gain over TokenCut on the same networks is +10.8 poin
 **Settings chosen with the practice labels:** P1 itself (from about 30 networks), the edge rule, keys instead of more
 blocks, one round instead of 2 or 3, and trying a linear classifier at all. **Set once and not tuned:** cuts of 25-100% of the photo, 64
 patches per photo, weight decay 0.001, threshold 0, the largest group.
+
+### Status of the audit's conditions, 24 Dec
+Method frozen: P1 with 200 epochs, then the classifier "learned" of `scripts/learn_objects.py`. Practice photos, seeds 0 / 1 / 2.
+
+| | CorLoc | mean | hard | IoU 0.7, mean |
+|---|---|---|---|---|
+| **learned** | 81.4 / 79.7 / 78.0 | **79.7** | 43.1 / 45.3 / 54.5 | **52.9** |
+| TokenCut | 69.2 / 67.6 / 70.1 | 68.9 | 36.6 / 37.6 / 46.0 | 45.9 |
+| TokenCut, largest group | 70.9 / 69.2 / 71.9 | 70.6 | 37.6 / 38.3 / 47.1 | 46.6 |
+| only the position | 64.1 / 66.3 / 35.5 | 55.3 | 11.5 / 10.0 / 17.0 | 6.7 |
+| without the edge rule | 77.6 / 73.5 / 72.1 | 74.4 | 47.3 / 48.5 / 53.0 | 47.4 |
+
+- **Against the best fixed box for each score** (difference, 95% interval over photos): CorLoc +0.7 (-0.6 to 1.9), IoU 0.7
+  +14.2 (12.6 to 16.0), mean IoU +6.7 (6.1 to 7.3). So rule 10 is met only in the mean, not beyond doubt.
+- **Against our DINO with the same classifier:** +16.9 (15.9 to 17.9), three seeds each.
+- **Other scores:** mask IoU 67.9 / 65.8 / 62.7; upside down 80.5 / 79.0 / 79.5; VOC07 46.9 / 46.6 / 47.4 (TokenCut 40.0 /
+  40.6 / 41.3). 20-NN is P1's own: 79.3 / 78.8 / 79.5, about 2 points below our DINO.
+- **Cost:** 2.4-2.6 minutes on a P100 to learn the classifier, after TokenCut's masks of the training photos (about 3 minutes).
+- **Still open:** the test photos, scored once.

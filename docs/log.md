@@ -637,3 +637,20 @@ the cause and test a fix.
   pastelarge100 0.13 at that epoch), so they were near a collapse, though the one with temperature 0.04 might have
   recovered, as teacherobject100t04 did. More pasting is no longer a direction we follow, so their scores would not have
   changed a decision. pastelarge100t04 goes on: objectlarge100t04 must be compared with it.
+- **Position is not the cause.** CorLoc / CorLoc on the hard photos, all practice photos, seed 0:
+
+  | | keys, unchanged | shared position part removed | shared position part alone |
+  |---|---|---|---|
+  | our DINO | 52.6 / 25.3 | 51.2 / 26.9 | 10.8 / 5.7 |
+  | P1 | 69.2 / 37.9 | 57.8 / 32.8 | 69.0 / 3.8 |
+  | pastelarge100 | 74.5 / 34.8 | 50.5 / 31.6 | 76.5 / 10.9 |
+  | official DINO | 96.0 / 96.7 | 87.7 / 95.3 | 75.9 / 11.1 |
+
+  - Removing it does not help P1 anywhere, so this is not a way to read out better boxes.
+  - The position part alone, which is the same for every photo, gets 69.0% for P1 and 76.5% for pastelarge100: as much as
+    the networks themselves. Without it, pastelarge100 is below P1 on both scores.
+  - The official DINO keeps 95.3% on the hard photos without position: it finds the animal by its content. Our networks'
+    content is too weak.
+- **Next test:** `scripts/probe_boxes.py` fits a linear classifier with the correct masks on half of the practice photos
+  and draws boxes on the other half. It is a diagnostic, never a result. High on the hard photos: the animal is in the
+  features and we need a better way to read or sharpen them. Low: the features must get better, by training.

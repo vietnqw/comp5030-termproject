@@ -832,3 +832,21 @@ the cause and test a fix.
   - Rule fixed before the run: an idea goes on if the learned classifier gains at least 3 points on the hard photos over the mean of the three
     seeds and loses nothing in CorLoc. With correct masks the same table shows whether 90% is reachable this way.
   - If several seeds together pass, the cost of three trainings counts, and our DINO gets the same. One setting only; the sizes are not tuned.
+- **Result of the check** (practice photos, CorLoc / hard / IoU 0.7; "one network" is the mean of the three seeds; the usual scores of
+  `learn_objects.py` came out the same, so the script agrees with it):
+
+  | | P1, no labels | P1, correct masks (diagnostic) | our DINO, no labels | our DINO, correct masks |
+  |---|---|---|---|---|
+  | one network, as before | 79.7 / 47.6 / 53.0 | 85.5 / 65.3 / 62.7 | 62.8 / 44.2 / 37.9 | 77.7 / 55.0 / 53.8 |
+  | one network, several sizes | 80.8 / 49.8 / 55.6 | 85.6 / 66.1 / 61.2 | 64.8 / 46.5 / 40.1 | 78.2 / 55.0 / 53.3 |
+  | three networks together | 81.2 / 49.8 / 55.3 | 86.4 / 67.1 / 63.2 | 66.7 / 48.9 / 41.3 | 79.9 / 57.7 / 56.2 |
+  | both | 82.1 / 51.2 / 57.6 | 85.8 / 66.7 / 61.3 | 67.5 / 50.5 / 43.3 | 79.4 / 57.2 / 55.4 |
+
+  - **Neither idea reaches the 3 points on the hard photos** (+2.2 and +2.1). Both together do (+3.5), but the rule did not say how
+    to treat them together, so this is not counted as a pass. It would also cost three trainings.
+  - Several sizes give a small gain without labels for all six networks (CorLoc +0.6 to +2.5), so the effect is probably real.
+  - **With correct masks almost nothing changes (at most 86.4%).** So 90% is not reachable by reading P1 better in these ways: the features
+    must improve.
+  - **Decision:** neither goes on now, and the recorded method stays as it is. Several sizes may be added to a later, better
+    network, for all networks alike, if this is fixed before the test photos are scored.
+- **Proposed to Viet, waiting for an answer:** P1 with a loss on patches as in CP2; one run, seed 0, 100 epochs, against pastelarge100t04.

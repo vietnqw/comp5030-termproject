@@ -806,3 +806,6 @@ the cause and test a fix.
     with our DINO at the same length and more seeds. Below 87%: training longer is closed, and the method or network must
     change. In between: undecided, no more seeds without a new reason.
   - What to expect: about 88-89% with correct masks if the trend holds. This alone would not give 90% without labels.
+- **Approved by Viet and submitted:** (1) the frozen learned classifier on the Pet test photos, once: P1 seeds 0, 1, 2, with
+  our DINO (3 seeds) and the official DINO as references in the same pass; the lower of the practice and test means sets the
+  range. (2) P1 with 400 epochs, seed 0, as proposed above.

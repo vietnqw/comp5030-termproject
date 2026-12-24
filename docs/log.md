@@ -864,3 +864,7 @@ the cause and test a fix.
     says nothing about the idea.
   - **Risks:** it may learn to tell two photos apart, or paste edges, and not objects. It could collapse like iBOT's patch
     loss, though here the background patches push against that. We watch the KL.
+  - **Problem found by a new test, before the run:** P1's soft edges are not a clean blend. A rim of about 4 pixels around each
+    pasted piece is up to 40% greyer than the photo below. All our P1 runs have it, the control too. Without soft edges the rim is almost
+    gone and TokenCut was as good (70.5%, first 1,000 practice photos, one seed), so no conclusion changes. We keep it here, so that the
+    new loss is the only change; it can make the edge of the piece easier to see for the new loss.

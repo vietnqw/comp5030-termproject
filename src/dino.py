@@ -74,6 +74,8 @@ def paste_on_others(images, chosen, onto="photo", objects=None, shift=1):
     grid = F.affine_grid(theta, list(images.shape), align_corners=False)
     shrunk = F.grid_sample(images, grid, align_corners=False)
     covered = F.grid_sample(torch.ones_like(images[:, :1]), grid, align_corners=False)  # 0 outside the pasted image
+    # Not a clean blend: just outside the pasted image, shrunk is 0, so a rim of about 4 pixels is up to 40% greyer. Kept, because
+    # all P1 runs have it; without soft edges ("hard") the boxes were as good.
     alpha = covered if onto == "hard" else F.avg_pool2d(covered, 9, 1, 4, count_include_pad=False)  # soft edges
     if objects is not None:
         # "border": covered already fades the image's edge, so the mask must not fade it again.

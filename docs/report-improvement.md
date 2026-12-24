@@ -71,7 +71,8 @@ Each control changes one part of the method (100 epochs, seed 0, practice photos
   the crop does not help by itself.
 - **The one-photo target is needed.** The mixed control pastes in the same way, but its target is the average of the
   teacher's outputs for A and B, weighted by their area. The gain disappears (48.2% against 71.1%).
-- **The soft edges are not needed** (70.5% without them).
+- **The soft edges are not needed** (70.5% without them). They are also not a clean blend: a rim of about 4 pixels around the
+  pasted piece is up to 40% greyer than the photo below it.
 
 Our explanation: to give A's output for a crop that also shows B, the network must tell which patches belong together.
 TokenCut reads exactly this. On grey, everything visible is A; with a mixed target, B counts too. In both cases the

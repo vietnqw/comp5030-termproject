@@ -161,9 +161,8 @@ def test_a_mask_in_the_fourth_channel_is_pasted_like_its_photo():
 def test_paste_with_shift_takes_another_background():
     images = torch.arange(1.0, 5.0)[:, None, None, None].expand(4, 3, 96, 96)
     out, own = paste_on_others(images, torch.ones(4, dtype=torch.bool), shift=2)
-    background = out[:, 0][own[:, 0] == 0]
-    assert set(background.tolist()) == {1.0, 2.0, 3.0, 4.0}
-    assert (out[0, 0][own[0, 0] == 0] == 3).all()  # image 0 lies on image 2 places before it
+    # Medians, because the rim of a pasted image is a little greyer. Image 0 lies on image 2, 1 on 3, 2 on 0, 3 on 1.
+    assert [out[i][own[i].expand(3, -1, -1) == 0].median().item() for i in range(4)] == [3, 4, 1, 2]
 
 
 def test_patch_contrast_wants_pasted_patches_alike_and_background_different():

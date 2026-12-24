@@ -912,3 +912,16 @@ the cause and test a fix.
 - **Problem, check 1 ran 20 times or more too slowly:** each of its 8 workers started 10 threads, and they fought for 10 CPUs. With one
   thread each a photo takes 0.1 instead of 2 seconds. Stopped after an hour, before any score was seen, fixed and started again for all
   networks. The method and the rule did not change.
+- **Result of check 1: colour edges fail the rule** (P1, practice photos, seeds 0 / 1 / 2; our DINO and the official DINO still running):
+
+  | | CorLoc | hard | IoU 0.7 |
+  |---|---|---|---|
+  | learned classifier, as before | 81.4 / 79.7 / 78.0, mean 79.7 | 43.1 / 45.3 / 54.5, mean 47.6 | 54.1 / 53.2 / 51.5, mean 52.9 |
+  | snapped to colour edges | 82.6 / 79.8 / 76.0, mean 79.5 | 50.5 / 50.3 / 58.1, mean 53.0 | 57.3 / 55.8 / 53.1, mean 55.4 |
+  | control: all boxes smaller | 82.6 / 81.0 / 78.3, mean 80.6 | 45.3 / 48.1 / 56.8, mean 50.1 | 56.5 / 55.4 / 52.8, mean 54.9 |
+
+  - The hard photos gain 5.3 points, more than the 3 asked. But CorLoc falls by 0.2 and is 1.2 below the control. So it does not go on.
+  - On the hard photos it beats the control for each seed (by 5.2, 2.2 and 1.3), so colour does tell something about the animal's
+    edge there. It costs other photos, most for seed 2, whose boxes were already the smallest.
+  - With correct masks it lowers CorLoc too (85.4 to 84.7), so it cannot lift the limit of this reader.
+  - No tuning of its values on the practice photos: that would fit them to these photos.

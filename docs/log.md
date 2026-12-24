@@ -870,3 +870,23 @@ the cause and test a fix.
     new loss is the only change; it can make the edge of the piece easier to see for the new loss.
   - **Made exact during the run (epoch 22 of 100), before any score:** "near 0" means a `patch_gap` below 0.05 at the last epoch. So far
     it rose to 0.19 at epoch 10 and fell to 0.11 at epoch 22; the KL follows the control's (0.55 against 0.50).
+- **Where the learned classifier's boxes fail** (P1, seeds 0 / 1 / 2, practice photos, share of all photos): too big, but covering the animal, 15.2 /
+  13.9 / 7.9%; too small 0.8 / 2.7 / 7.6%; elsewhere 2.6 / 3.7 / 6.4%. So it mostly finds the animal and gets its extent wrong. With the
+  right area for each box but its own centre and shape (needs the correct boxes, only a diagnostic): 86.7 / 86.4 / 84.9%. Making all boxes
+  10% smaller helps seed 0 (84.6) and hurts seed 2 (76.2), so one factor for all is no solution.
+- **Two checks without training, asked by Viet to keep looking for ideas** (P100, three seeds of P1 and of our DINO, and the official DINO):
+  - **1. Snap the masks to the photo's colour edges** (`scripts/refine_boxes.py`), with the bilateral solver and values of TokenCut's code.
+    - Why: a box depends on its outermost patches, and colour edges tell something that the patches' keys do not use. It raised
+      TokenCut's mask IoU by 5 to 13 points (arXiv 2202.11539, tables with DUTS, ECSSD, DUT-OMRON) and FOUND's by 1 to 2 (arXiv
+      2212.07834). What it does to boxes is not reported there.
+    - Control: the usual boxes, all made smaller by one factor to the same median area.
+    - Rule: it goes on if, for the mean of P1's three seeds with the learned classifier, the hard photos gain at least 3 points, CorLoc does not
+      fall, and both CorLoc and IoU 0.7 are above the control. All networks then get it.
+  - **2. Is the animal in the features, but hidden from a linear classifier?** (`scripts/probe_context.py`, correct masks, a
+    diagnostic.) "The features must improve" rests on a classifier that sees one patch at a time.
+    - A small convolutional network that also sees the patches around it replaces it. It could learn to find animals by itself, so untrained
+      features are the control.
+    - P1 at 90% or more, and at least 10 points above untrained features: the information is there, and work goes to a better reader and better
+      masks without labels. P1 below 88%: the features are the limit, confirmed. In between, or untrained features within 10
+      points: undecided.
+  - Cost: about 2 hours of P100 each. No test photos.

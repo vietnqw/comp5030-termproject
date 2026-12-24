@@ -31,6 +31,8 @@ code is what the docs call a network.
 | `scripts/probe_boxes.py` | diagnostic with the correct masks: are the features good enough to find the animal? |
 | `scripts/learn_objects.py` | finds objects with a linear classifier learned from our own TokenCut masks |
 | `scripts/combine_readouts.py` | check: does reading at several photo sizes, or several seeds together, give better boxes? |
+| `scripts/refine_boxes.py` | check: does snapping the masks to colour edges give better boxes? |
+| `scripts/probe_context.py` | diagnostic with the correct masks: do the features hold more than a linear classifier can read? |
 | `scripts/train_objects.py` | trains the network further on the object masks it found itself |
 | `scripts/find_objects.py` | object masks for the training photos, from a trained network |
 | `scripts/figures.py` | tables and plots for the report |

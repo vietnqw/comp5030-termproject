@@ -890,3 +890,22 @@ the cause and test a fix.
       masks without labels. P1 below 88%: the features are the limit, confirmed. In between, or untrained features within 10
       points: undecided.
   - Cost: about 2 hours of P100 each. No test photos.
+- **Result of check 2** (practice photos, correct masks, a diagnostic; CorLoc / hard / IoU 0.7; mean of three seeds for P1 and our DINO):
+
+  | | linear | with the patches around |
+  |---|---|---|
+  | P1 | 88.8 / 61.6 / 67.0 | 91.9 / 81.1 / 73.9 |
+  | our DINO | 82.5 / 48.7 / 57.5 | 90.5 / 79.5 / 71.4 |
+  | untrained | 16.7 / 17.5 / 7.7 | 83.0 / 71.3 / 55.0 |
+  | official DINO | 97.6 / 92.2 / 91.0 | 94.3 / 90.9 / 82.1 |
+
+  - **Undecided by the rule:** P1 is above 90%, but only 8.9 points above untrained features, not 10. With 1,836 photos with correct
+    masks the small network learns much by itself. It also brings all networks close together, and makes the official DINO worse, so it is a
+    poor measure of the features. We do not use it to compare networks.
+  - **Correction: "at most about 86%" was too low for reading P1.** The linear classifier here uses all patches (`probe_boxes.py`: 32 per photo)
+    and is fitted differently, and gets 88.8%. So how the classifier is fitted matters by about 3 points. The rules of the two running trainings use
+    `probe_boxes.py` for both sides of the comparison, so they stay as they are.
+  - What it says about the goal: the learned classifier without labels gets 79.7%, 9 points below the same kind of classifier with correct
+    masks. Better masks to learn from can be worth as much as better features. But training the whole network on its own masks only
+    repeated them, so the masks need information from elsewhere; check 1 tests one source.
+- **Check 1 is slow** (about 3 seconds of CPU per photo or more). P1's three seeds decide the rule, so it is stopped after them.

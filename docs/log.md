@@ -809,3 +809,7 @@ the cause and test a fix.
 - **Approved by Viet and submitted:** (1) the frozen learned classifier on the Pet test photos, once: P1 seeds 0, 1, 2, with
   our DINO (3 seeds) and the official DINO as references in the same pass; the lower of the practice and test means sets the
   range. (2) P1 with 400 epochs, seed 0, as proposed above.
+- **Test photos, scored once** (CorLoc; fixed box chosen on the practice photos: 76.6%). P1 with the learned classifier, seeds 0 / 1 / 2:
+  81.2 / 78.5 / 77.5, **mean 79.1**; hard 47.2 / 48.7 / 55.7; IoU 0.7 mean 53.4 (fixed box 37.4). TokenCut on the same networks
+  69.3 / 66.3 / 70.6, as in our earlier test scoring. Against the fixed box +2.4 (95% interval over photos 1.1 to 3.8).
+  The reviewer checks the conditions before it is recorded.

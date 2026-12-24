@@ -817,3 +817,18 @@ the cause and test a fix.
 - **First milestone recorded: 70-79%.** P1 with the learned classifier, 79.7% on the practice and 79.1% on the test photos. The
   reviewer recomputed it and accepted it with caveats, listed in [milestones.md](milestones.md). The two main ones: at IoU
   0.5 it does not reliably beat a fixed box, and about half of its gain over TokenCut comes from the edge rule.
+- **Search for new ideas, asked by Viet (24 Dec),** aimed at the main failure: boxes too big, small animals missed. Read in the papers:
+  - **CP2** (Wang et al., ECCV 2022, arXiv 2203.11709) also pastes a crop on other photos, and adds a loss on patches: those of
+    the pasted piece must match each other across two views and differ from the background's. With ViT-S it was only used to continue from
+    a trained DINO, never from scratch, and not scored on finding objects. This loss alone was worse than its baseline there (ResNet-50).
+  - **SelfPatch** (CVPR 2022, arXiv 2206.07990): a loss on neighbouring patches improves DINO ViT-S/16 on segmentation (38.3 to
+    41.2 mIoU on ADE20K), with the whole of ImageNet.
+  - **Early convolutions** (arXiv 2106.14881): a convolutional start helps ViTs with short training; no result for
+    self-supervised or small-data training found in the part read. **CutMix with instance discrimination** (arXiv 2201.10728) beats DINO on 2,040 photos for
+    classification (79.9 against 64.1).
+- **Cheap check first, no training** (`scripts/combine_readouts.py`, practice photos, P1 and our DINO, 3 seeds each, under an hour of P100
+  each): does the classifier find small animals better when it reads each photo at 2/3, 1 and 1.5 times its size and mirrored,
+  or when the three seeds vote together?
+  - Rule fixed before the run: an idea goes on if the learned classifier gains at least 3 points on the hard photos over the mean of the three
+    seeds and loses nothing in CorLoc. With correct masks the same table shows whether 90% is reachable this way.
+  - If several seeds together pass, the cost of three trainings counts, and our DINO gets the same. One setting only; the sizes are not tuned.

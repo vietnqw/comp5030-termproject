@@ -49,6 +49,15 @@ Each range keeps its best method. A better one replaces it, and the old one stay
 - The attention mask is worse than our DINO's (IoU 22.9 against 29.9, practice).
 - The test photos had been scored before with P1 and TokenCut. This method was frozen before its single test scoring.
 
+**Test photos, all networks, scored in the same pass** (means of 3 seeds, official DINO 1; CorLoc / hard / IoU 0.7; hard: the 856
+test photos where the fixed box fails):
+
+| | TokenCut | learned classifier |
+|---|---|---|
+| our DINO | 48.8 / 22.1 / 25.9 | 63.0 (70.0 / 54.8 / 64.2) / 44.8 / 38.0 |
+| **P1** | 68.8 / 42.2 / 44.8 | **79.1** (81.2 / 78.5 / 77.5) / 50.5 / 53.4 |
+| official DINO | 95.8 / 96.3 / 81.9 | 98.5 / 95.1 / 89.0 |
+
 **P1 with TokenCut, below the first range:** P1 (paste on another photo, 200 epochs) gets 68.8% on the test photos (69.3 / 66.3 / 70.6)
 and 68.9% on all practice photos (69.2 / 67.6 / 70.1). Its audit accepted it with conditions,
 but neither we nor the audit compared it with a fixed box in the middle of the photo, which beats it (77.5% on the practice photos).

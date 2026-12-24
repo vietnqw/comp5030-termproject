@@ -928,3 +928,16 @@ the cause and test a fix.
   - **The other networks, for the record** (learned classifier, CorLoc / hard / IoU 0.7): our DINO, mean of three seeds, 62.8 / 44.2 / 37.9 as
     before, 60.5 / 48.5 / 38.5 with colour edges, 63.3 / 47.2 / 38.7 for the control. Official DINO 98.8 / 96.6 / 90.6 as before, 98.9 / 97.3 /
     91.6 with colour edges, 98.8 / 96.5 / 90.2 for the control. The same picture for our DINO as for P1: hard photos gain, the total does not. Closed.
+- **Result of P1 with CP2's patch loss: it fails the rule and is closed** (seed 0, 100 epochs, 8.7 hours on a P100; practice photos, CorLoc / hard):
+
+  | | TokenCut | learned classifier | IoU 0.7, learned | correct masks (diagnostic) |
+  |---|---|---|---|---|
+  | control (pastelarge100t04) | 72.4 / 46.7 | 78.7 / 54.0 | 51.5 | 83.6 / 63.7 |
+  | with the patch loss | 73.6 / 46.4 | 81.2 / 49.0 | 55.4 | 83.6 / 63.3 |
+
+  - The rule asked for 86.6% with correct masks; it is 83.6%, the same as the control. The learned classifier passed its part (78.7%).
+  - The loss did act: `patch_gap` was 0.137 at the last epoch (limit 0.05), and the KL was 1.48, no collapse. So the run counts.
+  - Without labels it gains 2.5 points in total and loses 5.0 on the hard photos. P1's own seeds differ by 3.4 and 11.4
+    points there, so one seed shows neither. No variants and no more seeds, as fixed before the run.
+  - **Pattern:** at 100 epochs P1 gets 83.6-83.7% with correct masks (`probe_boxes.py`) with 2,367, 4,734 or 9,469 photos, with pasted
+    large crops and temperature 0.04, and with this loss. Only 200 epochs gave more (86.1, seed 0). The 400-epoch run tests that next.

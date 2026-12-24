@@ -716,8 +716,9 @@ the cause and test a fix.
   - Pasting still matters with this readout: each P1 seed beats each seed of our DINO. But on the hard photos seeds 0 and 1
     of P1 are no better than our DINO.
   - Controls for P1, seeds 0 / 1: the largest group with TokenCut 70.9 / 69.2; position only 64.1 / 66.3 (hard: 11.5 /
-    10.0); without the edge rule 77.6 / 73.5 (hard: 47.3 / 48.5). So the learning gives the gain, not the choice of group or
-    the position. The edge rule helps the total and costs 3-4 points on the hard photos.
+    10.0); without the edge rule 77.6 / 73.5 (hard: 47.3 / 48.5). So the gain is not due to the choice of group
+    or the position. (Corrected on 24 Dec, with three seeds: about half of it, 5 of 11 points, is due to the edge rule,
+    which costs 2 points on the hard photos.)
   - 79.7% is not clearly above the best fixed box (79.0%), so this alone is not recorded.
 - **Next step, running:** `scripts/train_objects.py` trains the network itself on its own masks, with half of the photos
   shrunk and pasted together with their masks. Seed 0, with two ablations: without pasting, and only a new linear layer.
@@ -813,3 +814,6 @@ the cause and test a fix.
   81.2 / 78.5 / 77.5, **mean 79.1**; hard 47.2 / 48.7 / 55.7; IoU 0.7 mean 53.4 (fixed box 37.4). TokenCut on the same networks
   69.3 / 66.3 / 70.6, as in our earlier test scoring. Against the fixed box +2.4 (95% interval over photos 1.1 to 3.8).
   The reviewer checks the conditions before it is recorded.
+- **First milestone recorded: 70-79%.** P1 with the learned classifier, 79.7% on the practice and 79.1% on the test photos. The
+  reviewer recomputed it and accepted it with caveats, listed in [milestones.md](milestones.md). The two main ones: at IoU
+  0.5 it does not reliably beat a fixed box, and about half of its gain over TokenCut comes from the edge rule.

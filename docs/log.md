@@ -868,3 +868,5 @@ the cause and test a fix.
     pasted piece is up to 40% greyer than the photo below. All our P1 runs have it, the control too. Without soft edges the rim is almost
     gone and TokenCut was as good (70.5%, first 1,000 practice photos, one seed), so no conclusion changes. We keep it here, so that the
     new loss is the only change; it can make the edge of the piece easier to see for the new loss.
+  - **Made exact during the run (epoch 22 of 100), before any score:** "near 0" means a `patch_gap` below 0.05 at the last epoch. So far
+    it rose to 0.19 at epoch 10 and fell to 0.11 at epoch 22; the KL follows the control's (0.55 against 0.50).

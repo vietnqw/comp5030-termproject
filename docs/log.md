@@ -925,3 +925,6 @@ the cause and test a fix.
     edge there. It costs other photos, most for seed 2, whose boxes were already the smallest.
   - With correct masks it lowers CorLoc too (85.4 to 84.7), so it cannot lift the limit of this reader.
   - No tuning of its values on the practice photos: that would fit them to these photos.
+  - **The other networks, for the record** (learned classifier, CorLoc / hard / IoU 0.7): our DINO, mean of three seeds, 62.8 / 44.2 / 37.9 as
+    before, 60.5 / 48.5 / 38.5 with colour edges, 63.3 / 47.2 / 38.7 for the control. Official DINO 98.8 / 96.6 / 90.6 as before, 98.9 / 97.3 /
+    91.6 with colour edges, 98.8 / 96.5 / 90.2 for the control. The same picture for our DINO as for P1: hard photos gain, the total does not. Closed.

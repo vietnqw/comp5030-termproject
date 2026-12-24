@@ -7,6 +7,10 @@ TokenCut (arXiv 2202.11539) and FOUND (arXiv 2212.07834) use it for masks; neith
 - shrunk: control, every box made smaller around its centre by the same factor, so that the median area is that of the
   refined boxes. If this does as well, the solver only makes boxes smaller and does not find the animal's edge.
 """
+import os
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"  # the 8 workers below would fight for the CPUs; must come before numpy
+
 import argparse
 import json
 from multiprocessing import Pool

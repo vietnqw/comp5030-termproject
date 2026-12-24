@@ -909,3 +909,6 @@ the cause and test a fix.
     masks. Better masks to learn from can be worth as much as better features. But training the whole network on its own masks only
     repeated them, so the masks need information from elsewhere; check 1 tests one source.
 - **Check 1 is slow** (about 3 seconds of CPU per photo or more). P1's three seeds decide the rule, so it is stopped after them.
+- **Problem, check 1 ran 20 times or more too slowly:** each of its 8 workers started 10 threads, and they fought for 10 CPUs. With one
+  thread each a photo takes 0.1 instead of 2 seconds. Stopped after an hour, before any score was seen, fixed and started again for all
+  networks. The method and the rule did not change.

@@ -850,3 +850,17 @@ the cause and test a fix.
   - **Decision:** neither goes on now, and the recorded method stays as it is. Several sizes may be added to a later, better
     network, for all networks alike, if this is fixed before the test photos are scored.
 - **Proposed to Viet, waiting for an answer:** P1 with a loss on patches as in CP2; one run, seed 0, 100 epochs, against pastelarge100t04.
+- **Approved by Viet: P1 with CP2's patch loss** (`--patch-contrast`; run pastecp100t04, seed 0, 100 epochs, about 8 hours of P100).
+  - **Question:** do the features find the animal better if patches learn directly which of them belong together? P1 trains only
+    the class token, and reading P1 better stops at about 86% with correct masks.
+  - **How:** the student's pasted large crops (half of them, as in the control) get a second loss: their pasted patches must be like
+    the pasted patches of the photo's other large crop, which the teacher sees on a third photo, and unlike that photo's
+    patches. Equation 2 of CP2 with its values (temperature 1, weight 0.2, projection 512-512-128), not tuned. Different from
+    CP2: trained from scratch, DINO's loss instead of MoCo's, and the target for the class token is still the whole photo.
+  - **Control:** pastelarge100t04, the same without this loss: TokenCut 72.4 / 46.7, learned 78.7 / 54.0, correct masks 83.6 / 63.7.
+  - **Rule fixed before the run:** it goes on if the score with correct masks reaches 86.6% and the learned classifier does not
+    fall below 78.7%. Then more seeds are proposed. Otherwise it is closed, without variants. One exception: if the pasted patches
+    never become more alike than pasted and background (`patch_gap` in the log stays near 0), the loss did not act, and the run
+    says nothing about the idea.
+  - **Risks:** it may learn to tell two photos apart, or paste edges, and not objects. It could collapse like iBOT's patch
+    loss, though here the background patches push against that. We watch the KL.

@@ -56,14 +56,14 @@ def usable(objects):
     return torch.where(objects.mean((1, 2, 3), keepdim=True) >= 0.2, objects, 1.0)
 
 
-def paste_on_others(images, chosen, onto="photo", objects=None):
+def paste_on_others(images, chosen, onto="photo", objects=None, shift=1):
     """Our change P1. Shrink each chosen image to 40-75% of its side and paste it, with soft edges, at a random place
-    on the image before it in the batch. images: [n, 3, H, W], with no two neighbours from the same photo.
+    on the image `shift` places before it in the batch. images: [n, 3, H, W], with no two of these from the same photo.
 
     Ablations: onto="grey" pastes on the mean colour instead of a photo; onto="hard" leaves out the soft edges.
     Our change P3: objects, [n, 1, H, W], is 1 on each image's object. Only the object is then pasted, without its own
     background. An image with less than 20% object is pasted whole, as in P1.
-    Returns the images and, for each, the share of its area that is still its own photo (1 if not chosen)."""
+    Returns the images and how much of each pixel is still its own photo, [n, 1, H, W] (1 if not chosen)."""
     n, device = len(images), images.device
     side = torch.empty(n, device=device).uniform_(0.4, 0.75)
     centre = (1 - side)[:, None] * torch.empty(n, 2, device=device).uniform_(-1, 1)
@@ -78,11 +78,11 @@ def paste_on_others(images, chosen, onto="photo", objects=None):
     if objects is not None:
         # "border": covered already fades the image's edge, so the mask must not fade it again.
         alpha = alpha * F.grid_sample(usable(objects), grid, padding_mode="border", align_corners=False)
-    background = torch.zeros_like(images) if onto == "grey" else images.roll(1, 0)  # 0 is the mean after normalizing
+    background = torch.zeros_like(images) if onto == "grey" else images.roll(shift, 0)  # 0 is the mean after normalizing
     pasted = alpha * shrunk + (1 - alpha) * background
     # At the edge, shrunk is already faded by covered, so the photo's own weight there is alpha * covered.
-    share = torch.where(chosen, (alpha * covered).mean((1, 2, 3)), torch.ones_like(side))
-    return torch.where(chosen[:, None, None, None], pasted, images), share
+    chosen = chosen[:, None, None, None]
+    return torch.where(chosen, pasted, images), torch.where(chosen, alpha * covered, 1.0)
 
 
 def swap_background(images, mask, chosen):
@@ -176,6 +176,22 @@ class PatchLoss(nn.Module):
         self.center = 0.9 * self.center + 0.1 * teacher.mean((0, 1), keepdim=True)
         entropy = -(q * q.clamp(min=1e-30).log()).sum(-1).mean()
         return loss, entropy
+
+
+def patch_contrast(student, teacher, student_own, teacher_own):
+    """CP2's dense loss (Wang et al., ECCV 2022, eq. 2). Both see the same photo pasted on different photos. Each pasted patch
+    of the student should be like the teacher's pasted patches and unlike the teacher's background patches.
+
+    student, teacher: [B, P, dim]; student_own, teacher_own: [B, P] bool, True on the pasted patches.
+    Returns the loss and, to see whether it works, how much more alike pasted patches are than pasted and background."""
+    alike = F.normalize(student, dim=-1) @ F.normalize(teacher, dim=-1).transpose(1, 2)  # [B, P, P]; paper: temperature 1
+    pasted = student_own[:, :, None] & teacher_own[:, None]
+    background = student_own[:, :, None] & ~teacher_own[:, None]
+
+    def mean(values, where):
+        return (values * where).sum((1, 2)) / where.sum((1, 2)).clamp(min=1)
+    loss = -mean(alike.log_softmax(-1), pasted)
+    return loss.mean(), (mean(alike, pasted) - mean(alike, background)).mean().detach()
 
 
 @torch.no_grad()

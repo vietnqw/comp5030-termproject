@@ -1,7 +1,7 @@
 import torch
 from PIL import Image
 
-from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, random_masks,
+from src.dino import (Crops, Head, Loss, PatchLoss, cosine, masked_tokens, paste_on_others, patch_contrast, random_masks,
                       swap_background, update_teacher)
 from src.models import build_vit, encode
 from src.tokencut import attention_mask
@@ -98,7 +98,8 @@ def test_paste_on_others_puts_a_shrunk_image_on_its_neighbour():
     torch.manual_seed(0)
     images = torch.stack([torch.zeros(3, 96, 96), torch.ones(3, 96, 96)])
     for _ in range(20):
-        out, share = paste_on_others(images, torch.tensor([False, True]))
+        out, own = paste_on_others(images, torch.tensor([False, True]))
+        share = own.mean((1, 2, 3))
         assert torch.equal(out[0], images[0])
         # The pasted image covers 16-56% of the area; the rest is its neighbour.
         assert out[1].max() == 1 and out[1].min() == 0 and 0.12 < (out[1] > 0.5).float().mean() < 0.6
@@ -142,6 +143,7 @@ def test_paste_takes_only_the_object():
     _, whole = paste_on_others(images, everything)
     torch.manual_seed(1)
     pasted, share = paste_on_others(images, everything, objects=objects)
+    whole, share = whole.mean((1, 2, 3)), share.mean((1, 2, 3))
     assert torch.allclose(share[0] / whole[0], torch.tensor(0.5), atol=0.05) and torch.allclose(share[1], whole[1])
     assert pasted[0].min() > 0.99 and pasted[0].max() > 1.99
 
@@ -154,3 +156,25 @@ def test_a_mask_in_the_fourth_channel_is_pasted_like_its_photo():
     pasted, _ = paste_on_others(images, torch.tensor([True, False] * 3))
     assert torch.allclose(pasted[:, 0], pasted[:, 3])
     assert not torch.allclose(pasted[0], images[0])
+
+
+def test_paste_with_shift_takes_another_background():
+    images = torch.arange(1.0, 5.0)[:, None, None, None].expand(4, 3, 96, 96)
+    out, own = paste_on_others(images, torch.ones(4, dtype=torch.bool), shift=2)
+    background = out[:, 0][own[:, 0] == 0]
+    assert set(background.tolist()) == {1.0, 2.0, 3.0, 4.0}
+    assert (out[0, 0][own[0, 0] == 0] == 3).all()  # image 0 lies on image 2 places before it
+
+
+def test_patch_contrast_wants_pasted_patches_alike_and_background_different():
+    a, b = torch.tensor([1.0, 0.0]), torch.tensor([0.0, 1.0])
+    student_own, teacher_own = torch.tensor([[True, False, False]]), torch.tensor([[False, True, True]])
+    student = torch.stack([a, b, b])[None]
+    good, gap = patch_contrast(student, torch.stack([b, a, a])[None], student_own, teacher_own)
+    # By hand: similarities 0, 1, 1, so the loss is log(1 + 2e) - 1.
+    assert torch.isclose(good, torch.log(torch.tensor(1 + 2 * torch.e)) - 1) and torch.isclose(gap, torch.tensor(1.0))
+    bad, gap = patch_contrast(student, torch.stack([a, b, b])[None], student_own, teacher_own)
+    assert bad > good and torch.isclose(gap, torch.tensor(-1.0))
+    # The student's own background patches do not count.
+    changed = torch.stack([a, a, -b])[None]
+    assert torch.isclose(patch_contrast(changed, torch.stack([b, a, a])[None], student_own, teacher_own)[0], good)

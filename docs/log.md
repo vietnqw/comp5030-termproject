@@ -978,3 +978,10 @@ the cause and test a fix.
   - **Correction:** after check 2 we wrote that better masks can be worth as much as better features. For the total score they are not: much
     better masks give 2 to 4 points over P1's masks. On the hard photos they matter more, 14 to 15 points.
   - So no more work on masks or on reading them alone. What gave better features so far is only longer training (correct masks: 83.7, 86.1, 87.97).
+- **Search after check 3: how do others get good features from few photos?** Read in the papers:
+  - **El-Nouby et al.** (arXiv 2112.10740, Table 1) train with 1% of ImageNet, about 12,800 photos, close to our 9,469, but for 30,000 epochs, to keep
+    the number of steps of 300 epochs on all of ImageNet. We stop at 400. Transfer to iNaturalist 2019, DINO against BEiT (learns by filling in
+    hidden patches): 70.1 against 74.1 with 1%, 78.4 against 75.2 with all photos. So DINO suffers more from few photos. They also see a slight
+    overfitting with very long training. No result for finding objects with frozen features found in the part read.
+  - **Convolutional start** (arXiv 2106.14881): helps most in short training, but no self-supervised result and none below ImageNet-1k in the part
+    read. MoCo v3 (arXiv 2104.02057) froze the first layer for stability instead. This lowers its priority.

@@ -117,6 +117,7 @@ def evaluate(vit, classifiers, photos):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("encoders", nargs="+")
+    parser.add_argument("--masks", help="learn from the masks of this other network, such as paste_s0")
     parser.add_argument("--photos", choices=["trainval", "test", "voc07"], default="trainval")
     args = parser.parse_args()
     for source in args.encoders:
@@ -124,7 +125,9 @@ def main():
         torch.manual_seed(0)
         name = source if source == "official" else Path(source).parent.name
         vit = load_encoder(source).cuda()
-        classifiers, n_kept = learn(vit, f"data/results/objects/{name}_train.npz")
+        classifiers, n_kept = learn(vit, f"data/results/objects/{args.masks or name}_train.npz")
+        if args.masks:
+            name += f"_masks_{args.masks}"
         minutes = (time.time() - start) / 60
         scores, rows = evaluate(vit, classifiers, args.photos)
         print(name, args.photos, json.dumps(scores, indent=1), flush=True)

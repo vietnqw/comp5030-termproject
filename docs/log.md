@@ -941,3 +941,25 @@ the cause and test a fix.
     points there, so one seed shows neither. No variants and no more seeds, as fixed before the run.
   - **Pattern:** at 100 epochs P1 gets 83.6-83.7% with correct masks (`probe_boxes.py`) with 2,367, 4,734 or 9,469 photos, with pasted
     large crops and temperature 0.04, and with this loss. Only 200 epochs gave more (86.1, seed 0). The 400-epoch run tests that next.
+- **Result of P1 with 400 epochs: undecided by the rule** (seed 0, 29.2 hours on a P100, KL 0.88, no collapse; practice photos, CorLoc / hard):
+
+  | Epochs | TokenCut | learned classifier | correct masks (diagnostic) | training photos with a usable mask |
+  |---|---|---|---|---|
+  | 100 | 69.4 / 37.2 | 79.0 / 42.3 | 83.7 / 62.9 | not looked up |
+  | 200 | 69.2 / 36.6 | 81.4 / 43.1 | 86.1 / 66.7 | 6,518 |
+  | 400 | 58.8 / 30.4 | 79.6 / 46.7 | 87.97 / 75.5 | 4,329 |
+
+  - The rule asked for 88% with correct masks and more than 81.4% without labels. It misses both, the first by 0.03. Not below 87% either,
+    so longer training is neither shown nor closed.
+  - **The features get better and our masks get worse.** With correct masks the hard photos gain 8.8 points, but TokenCut loses 10 in
+    total. The classifier learns from these masks, so it cannot show what the features hold. One seed.
+- **Check 3, no training: better features with the better masks we already have.** This is the new reason the rule asks for.
+  - **Question:** is it the masks or the features that hold us back without labels? The classifier only needs masks to learn from; they need
+    not come from the network it reads.
+  - **Test:** `scripts/learn_objects.py --masks paste_s0` on the 400-epoch network: its own features, the masks of the recorded 200-epoch
+    P1 with the same seed. No labels, the same photos. It costs two trainings, which would be reported.
+  - **Rule:** it goes on if CorLoc reaches 84.4% and the hard photos 49.7%, 3 points above the better of the two networks alone (81.4 and
+    46.7). Then seeds 1 and 2 with 400 epochs are proposed. Otherwise closed; no search for the best epoch to take masks from.
+  - **Two swaps with the official DINO, only to explain, never a result:** its features with P1's masks (are P1's masks good enough
+    to learn from?), and P1's features, 200 and 400 epochs, with its masks (how far do much better masks take P1's features?).
+  - Cost: under an hour of P100.

@@ -963,3 +963,18 @@ the cause and test a fix.
   - **Two swaps with the official DINO, only to explain, never a result:** its features with P1's masks (are P1's masks good enough
     to learn from?), and P1's features, 200 and 400 epochs, with its masks (how far do much better masks take P1's features?).
   - Cost: under an hour of P100.
+- **Result of check 3: it fails the rule, and it answers the question: the features are the limit** (learned classifier, practice photos,
+  CorLoc / hard; only P1 with its own or P1's masks is ours):
+
+  | Features of | own masks | masks of P1, 200 epochs | masks of the official DINO (diagnostic) |
+  |---|---|---|---|
+  | P1, 200 epochs | 81.4 / 43.1 | the same | 83.4 / 58.1 |
+  | P1, 400 epochs | 79.6 / 46.7 | **82.2 / 46.3** | 86.3 / 60.1 |
+  | official DINO | 98.8 / 96.6 | 97.0 / 87.2 (diagnostic) | the same |
+
+  - 82.2 / 46.3 against the 84.4 / 49.7 asked. Closed. It is one seed and two trainings, so no milestone either.
+  - **P1's masks are good enough to learn from:** they teach the official DINO's features 97.0%. With the official DINO's masks, P1's features
+    still get only 83.4 and 86.3%.
+  - **Correction:** after check 2 we wrote that better masks can be worth as much as better features. For the total score they are not: much
+    better masks give 2 to 4 points over P1's masks. On the hard photos they matter more, 14 to 15 points.
+  - So no more work on masks or on reading them alone. What gave better features so far is only longer training (correct masks: 83.7, 86.1, 87.97).

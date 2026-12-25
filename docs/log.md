@@ -985,3 +985,18 @@ the cause and test a fix.
     overfitting with very long training. No result for finding objects with frozen features found in the part read.
   - **Convolutional start** (arXiv 2106.14881): helps most in short training, but no self-supervised result and none below ImageNet-1k in the part
     read. MoCo v3 (arXiv 2104.02057) froze the first layer for stability instead. This lowers its priority.
+- **Speed test, not a training run** (4 P100s, total batch 64, photo loading not included): 1.31 minutes per epoch with bfloat16, 0.95 with
+  fp16, 0.96 in full precision. We use bfloat16, which a P100 does not support natively. The one-GPU test, which also measures photo loading, still waits in the queue.
+- **1,600 epochs of P1: we advise against it, not run.** About 102 P100-hours for one seed if photo loading keeps up. The score with correct
+  masks rises (83.7, 86.1, 87.97), but the score without labels does not follow (79.0, 81.4, 79.6), and even with the official DINO's masks
+  the 400-epoch network gets 86.3.
+- **Search: would restoring hidden pixels give better features?** Not a new lead: task 14 cites the same El-Nouby paper as the reason for
+  iBOT's patch loss, which failed in task 15 (the patches of a photo became alike). The new point is only the target: pixels are fixed, so
+  teacher and student cannot agree on something trivial. Read in the papers:
+  - **Restoring pixels alone: closed.** Engstler et al. (arXiv 2311.14665, Table 1, VOC, recall of masks grouped from frozen features):
+    with one object per class in the photo DINO gets 38.3 and MAE 31.7; with two, 9.9 and 18.1. Our photos have one animal, the case where DINO is better.
+    Vanyan et al. (arXiv 2401.00463) also find MAE's frozen patches poor for nearest neighbors, until 200 high-variance features are removed.
+  - **Together with a loss on whole photos: open.** Park et al. (arXiv 2305.00729, Table G.1): SimMIM and MoCo together get 42.2 mIoU
+    on ADE20K, SimMIM alone 35.4, MoCo alone 39.7. This is with ImageNet pre-training and MoCo, not few photos and DINO, and it
+    is not a test of finding objects with frozen features.
+  - **Decision:** no training yet. A run would need a written plan and approval first.

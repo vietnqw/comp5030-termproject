@@ -1000,3 +1000,35 @@ the cause and test a fix.
     on ADE20K, SimMIM alone 35.4, MoCo alone 39.7. This is with ImageNet pre-training and MoCo, not few photos and DINO, and it
     is not a test of finding objects with frozen features.
   - **Decision:** no training yet. A run would need a written plan and approval first.
+- **Dropped by Viet: P1 with 1,600 epochs.** We cancelled our one-GPU speed test, still waiting after four days: it was only needed for that run.
+- **Plan, waiting for approval: P1 with pixel restoring** (one run, seed 0, 100 epochs, name pastepixels100).
+  - **Question:** does a second task with a fixed target give features in which the animal is easier to find, when we have only 9,469 photos?
+  - **Why it could help:** DINO's loss only acts through the class token, and with few photos that token can be satisfied without good
+    patches. Restoring pixels trains every patch. Pixels are fixed, so there is no agreement on something trivial, which is
+    what we saw with iBOT's loss. In Park et al. both losses together beat each one alone, but with 1.28 million photos and MoCo.
+  - **Method:** P1 stays exactly as it is. In addition the student sees one large crop per photo again, the one that is rarely blurred, not
+    pasted, with 60% of it hidden in blocks of 32 x 32 pixels. One linear layer on its last block's patches gives the
+    pixels, and the loss is the average absolute error on the hidden part. These are SimMIM's settings (arXiv 2111.09886). The
+    teacher, the crops and the DINO loss do not change. Only the student's ViT is shared, the linear layer is thrown away after training.
+  - **Weight:** loss = DINO + 4 x pixels, the ratio 0.8 to 0.2 that Park et al. analyse. It is borrowed, not tuned.
+  - **Control:** paste100 (seed 0, same epochs): TokenCut 69.4 / 37.2, learned classifier 79.0 / 42.3, correct masks 83.7 / 62.9.
+  - **Rule:** it goes on if the score with correct masks reaches 86.7% (3 points more) and the learned classifier does not fall
+    below 79.0%. Then seeds 1 and 2 are proposed. Otherwise closed, with no other weights, masks or layers.
+  - **Did it act?** The pixel loss must end at least 10% below that of painting the hidden part in the average colour of the
+    visible part. If not, the run says nothing about the idea. We also watch the KL for collapse.
+  - **Before the run:** a test that the hidden part cannot leak into the input and that only hidden pixels count, and a short run of a few
+    minutes for speed and memory, and the size of both losses' gradients. If one is over 10 times the other, we stop and ask.
+  - **Risks:** pixels may teach colour and texture, not objects (Park et al. find MIM more texture-oriented), and the last
+    block, which we read, gets this loss directly. The control ran on an A100, this would run on a P100. One seed.
+  - **Cost:** about 27% more work per step than P1, so about 9 to 10 hours on one P100. P1 with the same extra time (127
+    epochs) would gain about 1 point with correct masks, less than the 3 asked.
+- **Independent review of this plan: we advise against running it, no training started.** The reviewer read the log and the code, and ran nothing.
+  - **Too short to be a fair test:** 100 epochs are about 14,700 steps of 64 photos, less than one epoch of ImageNet. El-Nouby et al. trained
+    for 30,000 epochs with a similar number of photos. Failing would close only this recipe at 100 epochs, not the idea.
+  - **The weight of 4 does not carry over:** it was for MoCo's loss, which has another scale than DINO's. A short run during the
+    warm-up would not show the balance later on.
+  - **"Did it act" is too easy:** smoothly continuing nearby colours may already beat the average colour by 10%.
+  - **The rule without labels is close to chance:** 79.0 is one seed's score, and P1's seeds differ by 3.4 points.
+  - **Corrections:** "P1 stays exactly as it is" is wrong, the new parts would change the random crops. Our target crop has colour changes that
+    SimMIM does not use. The cost estimate and the control's numbers were right.
+  - The reviewer gives it about 5% to pass the rule. This is a judgement, not a measurement.

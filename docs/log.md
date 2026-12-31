@@ -1032,3 +1032,18 @@ the cause and test a fix.
   - **Corrections:** "P1 stays exactly as it is" is wrong, the new parts would change the random crops. Our target crop has colour changes that
     SimMIM does not use. The cost estimate and the control's numbers were right.
   - The reviewer gives it about 5% to pass the rule. This is a judgement, not a measurement.
+- **Approved by Viet: P1 with 400 epochs, seeds 1 and 2** (paste400_s1, paste400_s2). Written before any score of these two exists.
+  - **This reopens check 3, which failed its own rule** (82.2 against the 84.4 asked). The report must say so. The rule asked for a clear step forward,
+    and that did not come; the new question is only whether the average of three seeds is above 80.
+  - **Question:** does our best label-free method reach 80% as the average of three seeds, not only on seed 0?
+  - **Method, fixed:** features of the 400-epoch network; the classifier learned from the TokenCut masks of the 200-epoch P1 with the same
+    seed (`learn_objects.py --masks paste_s<seed>`). Seed 0 has 82.2 / 46.3. This way of reading was chosen on seed 0 (own masks gave
+    79.6), so seeds 1 and 2 are the fair test of it. Own masks are scored too, for the record only, and cannot replace it.
+  - **Rule:** practice average of the three seeds at least 80.0%: then an independent audit, and after it the test photos, once. 80-89% is
+    recorded only if the test average is at least 80.0% too. Below 80.0% on practice: closed, no test, no other masks, epochs or seeds.
+    All three seeds are reported in every case.
+  - **What we expect:** seed 0 gained 0.8 over its own 200-epoch score, and the 200-epoch average is 79.7, so about 80.5 on practice. On the
+    test photos the 200-epoch method lost 0.6. So passing is close to a coin flip on practice and less likely on test.
+  - **Cost:** 29.2 hours each on one P100, about 58 P100-hours. The method then costs 200 + 400 epochs per seed, against 200 for
+    the recorded one. It would not lead to 90%.
+  - **Same recipe as seed 0:** the code changed since (CP2's loss), but with these options only the logging differs.

@@ -33,7 +33,7 @@ Each range keeps its best method. A better one replaces it, and the old one stay
 | Range | Method | Practice | Test | Training | Audit | Status |
 |---|---|---|---|---|---|---|
 | 70-79% | P1 (200 epochs) + linear classifier learned from its own TokenCut masks | 79.7 (81.4 / 79.7 / 78.0) | 79.1 (81.2 / 78.5 / 77.5) | about 2.5 h A100 + 6 min P100 per seed | accepted with caveats | **recorded, 24 Dec**; caveats below |
-| 80-89% | | | | | | not reached |
+| 80-89% | P1 (400 epochs) + linear classifier learned from the masks of the same seed's 200-epoch P1 | 81.1 (82.2 / 80.5 / 80.6) | 81.2 (83.0 / 80.2 / 80.4) | 600 epochs per seed (200 + 400) | accepted with conditions | **not recorded yet:** rule 5 is open, no baseline with 600 epochs |
 | 90-99% | | | | | | not reached |
 
 **Caveats of the 70-79% entry** (wording agreed with the reviewer):

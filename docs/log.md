@@ -1083,3 +1083,26 @@ the cause and test a fix.
   3. Then once, in one pass: `learn_objects scratch/paste400_s<seed>/final.pth --masks paste_s<seed> --photos test`, seeds 0, 1, 2. All three are
      reported. No own masks, several sizes or several networks instead. Test mean below 80.0: closed.
   - Cost: 12 short P100 jobs, about 2 hours together, then 3 for the test. No training.
+- **The saved classifier reproduces practice exactly** (82.2 / 80.5 / 80.6, all boxes the same), and rule 8 passes, so the test was allowed:
+
+  | 400 epochs, seeds 0 / 1 / 2 | score | mean | limit or comparison |
+  |---|---|---|---|
+  | 20-NN on Imagenette | 88.6 / 88.1 / 88.2 | 88.3 | at least 76.4; our DINO 81.4, P1 with 200 epochs 79.2 |
+  | VOC07, learned classifier | 47.5 / 47.4 / 49.7 | 48.2 | at least 39.7; P1 with 200 epochs 47.0 |
+  | VOC07, TokenCut | 33.7 / 34.0 / 36.4 | 34.7 | worse than P1 with 200 epochs, 40.6 |
+  | attention mask IoU, practice | 31.5 / 30.9 / 32.2 | 31.5 | P1 with 200 epochs 22.9, our DINO 29.9 |
+
+- **Test photos, scored once: 81.2%, the rule passes** (83.0 / 80.2 / 80.4; rule: 80.0). 95% interval over photos 80.1 to 82.3; over the three seeds ±3.9.
+
+  | test photos, means of 3 seeds | CorLoc | hard | IoU 0.7 | mean IoU | cats / dogs |
+  |---|---|---|---|---|---|
+  | **400 epochs, this method** | **81.2** | 55.9 | 54.0 | 67.7 | 81.8 / 80.9 |
+  | 200 epochs, recorded | 79.1 | 50.5 | 53.4 | 67.0 | 81.1 / 78.1 |
+  | our DINO, 200 epochs, same classifier | 63.0 | 44.8 | 38.0 | 56.7 | 59.5 / 64.7 |
+  | best fixed box | 76.6 | 0 | | | |
+  | this method without the edge rule | 73.1 | 55.8 | 46.0 | | |
+
+  - Against the recorded method +2.1 (over photos 1.4 to 2.8; over seeds ±1.6). Against the fixed box +4.6 (3.2 to 6.0; ±3.9).
+  - On practice the same differences were smaller and not sure over seeds, so the gain is likely but small.
+  - Every caveat of the audit stays: the edge rule carries it over 80, and three 200-epoch networks together reach the same on practice.
+- **Decision:** not recorded yet. Rule 5 asks for a baseline with at least 600 epochs. That is a new training, so it needs Viet's approval.

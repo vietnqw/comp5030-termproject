@@ -17,9 +17,10 @@ from src.models import PATCH, encode, load_encoder
 from src.tokencut import attention_mask, patches_to_box, patches_to_pixels, tokencut
 
 
-# The best box that ignores the photo: left, top, right, bottom as shares of its size. Chosen with the correct boxes of
-# the practice photos, so that it is the hardest simple guess to beat.
-FIXED_BOX = torch.tensor([0.175, 0.15, 0.825, 0.925])
+# The best boxes that ignore the photo, for an IoU of at least 0.5 and 0.7: left, top, right, bottom as shares of its
+# size. Chosen with the correct boxes of the practice photos, so that they are the hardest simple guesses to beat.
+# float64: the second covers exactly 70% of the photo, and rounding must not turn an IoU of 0.7 into a miss.
+FIXED_BOX, FIXED_BOX_70 = torch.tensor([[0.175, 0.15, 0.825, 0.925], [0.125, 0.1, 0.925, 0.975]], dtype=torch.float64)
 
 
 def box_iou(box, boxes):
@@ -60,6 +61,7 @@ def score_objects(vit, photos):
             mask, _, is_cat = answer
             row |= {"right_box": boxes[0].tolist(),
                     "fixed_box_iou": box_iou(FIXED_BOX * whole_photo[[2, 3, 2, 3]], boxes).item(),
+                    "fixed_box_70_iou": box_iou(FIXED_BOX_70 * whole_photo[[2, 3, 2, 3]], boxes).item(),
                     "mask_iou": mask_iou(pixels, mask), "is_cat": is_cat,
                     "animal_share": (mask == ANIMAL).float().mean().item()}
         rows.append(row)
@@ -70,7 +72,8 @@ def score_objects(vit, photos):
     scores = {"corloc": corloc("box_iou", rows), "whole_photo_corloc": corloc("whole_photo_iou", rows)}
     if photos != "voc07":
         scores |= {"fixed_box_corloc": corloc("fixed_box_iou", rows),
-                   "corloc_70": corloc("box_iou", rows, 0.7), "fixed_box_corloc_70": corloc("fixed_box_iou", rows, 0.7),
+                   "corloc_70": corloc("box_iou", rows, 0.7),
+                   "fixed_box_corloc_70": corloc("fixed_box_70_iou", rows, 0.7),
                    "corloc_cats": corloc("box_iou", [row for row in rows if row["is_cat"]]),
                    "corloc_dogs": corloc("box_iou", [row for row in rows if not row["is_cat"]]),
                    "mask_iou": 100 * sum(row["mask_iou"] for row in rows) / len(rows)}

@@ -47,6 +47,9 @@ def print_table():
         cells = [" / ".join(f"{run['scores'][key]:.1f}" for run in load(folder, name)) for folder, key in columns]
         means = [f"**{mean([run['scores'][key] for run in load(folder, name)]):.1f}**" for folder, key in columns]
         print(f"| {label} | " + " | ".join(f"{m} ({c})" for m, c in zip(means, cells)) + " |")
+    for label, name, _ in NETWORKS:
+        hard = [[row["box_iou"] >= 0.5 for row in run["rows"] if row["fixed_box_iou"] < 0.5] for run in load("test", name)]
+        print(label, "where the fixed box fails:", [round(100 * mean(h), 1) for h in hard], "mean", round(100 * mean(sum(hard, [])), 1))
     simple = load("test", "official")[0]["scores"]
     print({key: round(value, 1) for key, value in simple.items() if "fixed" in key or "whole" in key})
 
@@ -61,12 +64,14 @@ def draw_corloc():
             ax.annotate(f"{mean(values):.1f}", (max(values), y), (7, 0), textcoords="offset points", va="center",
                         bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5}, zorder=2)
         scores = load(folder, "official")[0]["scores"]
-        for key, label, style in [("whole_photo_corloc", "whole photo", "--"), ("fixed_box_corloc", "fixed box", ":")]:
+        for key, label, style, side in [("whole_photo_corloc", "whole photo", "--", "right"),
+                                        ("fixed_box_corloc", "fixed box", ":", "left")]:
             if key in scores:
-                ax.axvline(scores[key], color=MUTED, linewidth=1, linestyle=style)
+                ax.axvline(scores[key], color=MUTED, linewidth=1, linestyle=style, zorder=1)
                 ax.annotate(f"{label} {scores[key]:.1f}", (scores[key], 1), (0, 2), xycoords=("data", "axes fraction"),
-                            textcoords="offset points", ha="center", color=MUTED, fontsize=7.5)
-        ax.set(xlabel="CorLoc (%)", xlim=(0, 108), yticks=range(len(NETWORKS)), yticklabels=[n[0] for n in NETWORKS])
+                            textcoords="offset points", ha=side, color=MUTED, fontsize=7.5)
+        ax.set(xlabel="CorLoc (%)", xlim=(0, 108), ylim=(-0.5, 5.5), yticks=range(len(NETWORKS)),
+               yticklabels=[n[0] for n in NETWORKS])
         ax.set_title(title, pad=16)
         ax.grid(axis="x", color="#e7e7e7", linewidth=0.6)
     return fig
@@ -82,7 +87,7 @@ def draw_size():
         ax.annotate(label, (4, groups[-1]), (8, 0), textcoords="offset points", va="center")
     size.sort()
     edges = [size[min(len(size) * g // 5, len(size) - 1)] for g in range(6)]
-    ax.set(xlabel="the animal's share of the photo", ylabel="CorLoc (%)", ylim=(0, 104), xlim=(-0.2, 5.6), xticks=range(5),
+    ax.set(xlabel="the animal's share of the photo", ylabel="CorLoc (%)", ylim=(0, 104), xlim=(-0.2, 6), xticks=range(5),
            xticklabels=[f"{100 * a:.0f}-{100 * b:.0f}%" for a, b in zip(edges, edges[1:])])
     ax.grid(axis="y", color="#e7e7e7", linewidth=0.6)
     return fig

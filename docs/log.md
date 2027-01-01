@@ -267,3 +267,36 @@ order, crops), so the three runs differ only by luck.
     CorLoc.
   - To confirm in phase 3: why our DINO's boxes and masks are poor although it tells categories apart (Tuan, task 12),
     and whether its saved networks localize better at some epoch (Phat, task 13).
+
+## Improve: why it fails, and one change that helps
+This branch keeps only what the report uses. The full history, with every idea that failed, is in `docs/log.md` on the
+branch `improve`.
+
+### Task 14: Why does our DINO not localize? (Viet)
+- **Did:** `scripts/diagnose.py` describes each practice photo three times: whole, the animal alone and the background
+  alone. The score is how similar the whole is to the animal, minus how similar it is to the background.
+- **Checked:** our DINO -0.26 / -0.26 / -0.27 (seeds 0, 1, 2), untrained -0.29, official DINO +0.61.
+- **What this shows:** our DINO describes a photo by its background, the official one by the animal. Crops of one photo
+  share the background, so with few photos it is probably enough to match them.
+- **Decision:** make the background useless for matching crops.
+
+### Task 15: Paste small crops on another photo (Viet)
+- **Did:** `scripts/train_dino.py --paste photo`, seeds 0, 1, 2, 200 epochs, A100, about 2.5 hours each. The rule was fixed
+  before the test photos were scored: every seed with pasting must beat every seed without it, and the box around the whole photo.
+- **Checked:** CorLoc on the test photos 69.3 / 66.3 / 70.6, against 52.8 / 48.1 / 45.5 without pasting. VOC07 40.0 / 40.6 / 41.3
+  against 31.1 / 31.5 / 28.4. The rule is met. 20-NN falls from 81.4 to 79.2, and the attention mask gets worse (23.6 against 30.2).
+- **Problem found later:** the best fixed box gets 76.6 on the test photos, more than pasting. At IoU 0.7 pasting is better (44.8 against
+  37.4). The whole-photo box was too easy to beat, so the report shows both.
+
+### Task 16: What does pasting need? (Viet)
+- **Did:** two controls with seed 0 and 100 epochs: pasting on plain grey, and pasting with a target mixed from both photos.
+- **Checked** (CorLoc on all practice photos): no pasting 48.4, grey 49.0, mixed target 47.2, pasting 69.4.
+- **What this shows:** pasting needs both another photo and the target of one photo. One seed each.
+
+### Task 17: Keep only what matters (Viet)
+- **Did:** rewrote the code above for this branch, without the ideas that were not kept. Among them: a loss on hidden patches (iBOT), swapping
+  backgrounds, pasting only the object, and a classifier learned from the network's own masks. The classifier gave higher scores (79.1% on the test photos),
+  but adds a second method and relies on a rule tuned with practice labels, so we leave it out.
+- **Checked:** the new functions give exactly the old output. The first epochs give the same loss as the old runs (11.0336 and 10.9094 for pasting).
+  Every network was scored again with the new code, on the test photos too: the same scores, except for single photos in the untrained
+  network's boxes and in 20-NN (at most 0.05 points). No choice depends on this.

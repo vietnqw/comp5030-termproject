@@ -62,13 +62,23 @@ network and photos (VOC07, [Everingham et al., 2010](https://doi.org/10.1007/s11
 - Our DINO is saved every 20 epochs, so Phat can study when it starts to localize objects.
 - The training needs about 20 GPU-hours in total. DINO takes about 2.3 hours per run, measured in the 20-epoch test run.
 
-### Phase 3: Explain the results
-No more training. Tables and figures are final on **Sun 27 Dec**.
+### Improve our DINO
+Phase 2 showed that our DINO does not localize the animals. We find out why, and test one change.
 
 | # | Task | Who | Files | Status |
 |---|---|---|---|---|
-| 11 | Final table: is our DINO better than the other networks, and is the difference larger than the spread between runs? | Viet | `scripts/figures.py`: final table | to do |
-| 12 | Where it works and fails: cats and dogs, small and large animals, example photos | Tuan | `scripts/figures.py`: failure analysis and example photos | to do |
+| 14 | Why does our DINO not localize? | Viet | `scripts/diagnose.py` | done |
+| 15 | Paste small crops on another photo, 3 seeds | Viet | `src/dino.py`: `paste_on_others`; `scripts/train_dino.py --paste photo` | done |
+| 16 | Two controls: paste on grey, mixed target | Viet | `scripts/train_dino.py --paste grey / mixed` | done |
+| 17 | Keep only what the report uses, and check that it gives the same scores | Viet | all | done |
+
+### Phase 3: Explain the results
+No more training. The draft report is [report.md](report.md); what to know for the talk is in [study-guide.md](study-guide.md).
+
+| # | Task | Who | Files | Status |
+|---|---|---|---|---|
+| 11 | Final table: is our DINO better than the other networks, and is the difference larger than the spread between runs? | Viet | `scripts/figures.py`: final table | done |
+| 12 | Where it works and fails: cats and dogs, small and large animals, example photos | Tuan | `scripts/figures.py`: failure analysis and example photos | figures drawn; to be reviewed |
 | 13 | What helps DINO: small crops, and scores during training | Phat | `scripts/figures.py`: small-crop comparison and training curves | to do |
 
 ### Phase 4: Write and present

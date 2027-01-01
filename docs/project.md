@@ -36,8 +36,9 @@ train a network on their own unlabeled photos and use it to locate objects, with
 learn something useful too: which abilities appear with little data and which ones need large-scale training.
 
 ## Method
-We use two published methods as they are: **DINO** to train a network, and **TokenCut** to draw boxes with it. Our
-contribution is the test at a small scale, not a new algorithm.
+We use two published methods: **DINO** to train a network, and **TokenCut** to draw boxes with it. First we test them as they
+are at a small scale. DINO then fails to localize, so we find out why and test one change to its training, pasting small
+crops on other photos. The results are in [report.md](report.md).
 
 **Step 1. Train a network with DINO, on Imagenette.** We follow the training method of the DINO paper
 [[1]](#references) and write the code ourselves. Only the scale is different:

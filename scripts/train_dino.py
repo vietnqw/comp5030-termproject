@@ -1,6 +1,7 @@
 """Train DINO on Imagenette, without category names.
 
 python -m scripts.train_dino --seed 0 --out scratch/dino_s0
+python -m scripts.train_dino --seed 0 --out scratch/paste_s0 --paste photo   # our change
 """
 import argparse
 import json
@@ -12,7 +13,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from src.data import imagenette
-from src.dino import Crops, Head, Loss, cosine, update_teacher
+from src.dino import Crops, Head, Loss, cosine, paste_on_others, update_teacher
 from src.models import build_vit
 
 # Settings follow the DINO paper and its public code, except:
@@ -28,6 +29,9 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--epochs", type=int, default=200)
     parser.add_argument("--small-crops", type=int, default=SMALL_CROPS)
+    parser.add_argument("--paste", choices=["photo", "grey", "mixed"],
+                        help="paste half of the small crops on another photo (our change). Controls: on plain grey, or "
+                        "on another photo with a target mixed from both photos")
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True)  # fails if the folder exists, so a run is never overwritten
@@ -49,7 +53,8 @@ def main():
         with open(args.out / "log.jsonl", "a") as f:
             f.write(json.dumps(values) + "\n")
 
-    log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, batch=BATCH, gpu=torch.cuda.get_device_name())
+    log(seed=args.seed, epochs=args.epochs, small_crops=args.small_crops, paste=args.paste, batch=BATCH,
+        gpu=torch.cuda.get_device_name())
     start, total, warmup = time.time(), args.epochs * len(loader), WARMUP_EPOCHS * len(loader)
     for epoch in range(args.epochs):
         teacher_temp = 0.04 + 0.03 * min(1, epoch / 29)  # 0.04 to 0.07 over the first 30 epochs
@@ -62,13 +67,19 @@ def main():
             optimizer.param_groups[0]["weight_decay"] = cosine(0.04, 0.4, step / total)
 
             large = torch.cat(crops[:2]).cuda(non_blocking=True)
+            small = torch.cat(crops[2:]).cuda(non_blocking=True) if args.small_crops else None
+            share = None
+            if args.paste:
+                # The teacher still sees photo A alone, so the student must find A in a crop that mostly shows photo B.
+                small, share = paste_on_others(small, torch.rand(len(small), device="cuda") < 0.5, args.paste)
             with torch.autocast("cuda", torch.bfloat16):
                 teacher_out = teacher["head"](teacher["vit"](large))
                 features = [student["vit"](large)]
                 if args.small_crops:
-                    features.append(student["vit"](torch.cat(crops[2:]).cuda(non_blocking=True)))
+                    features.append(student["vit"](small))
                 student_out = student["head"](torch.cat(features))
-            loss, entropy = loss_fn(student_out.float(), teacher_out.float(), teacher_temp)
+            loss, entropy = loss_fn(student_out.float(), teacher_out.float(), teacher_temp,
+                                    share if args.paste == "mixed" else None)
             if not loss.isfinite():
                 raise RuntimeError(f"loss is {loss.item()} at epoch {epoch}")
 

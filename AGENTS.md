@@ -21,12 +21,13 @@ code is what the docs call a network.
 |---|---|
 | `src/models.py` | ViT-S/16, `load_encoder`, `encode` |
 | `src/data.py` | Imagenette, Oxford-IIIT Pet, VOC07 |
-| `src/dino.py` | crops, head, loss, teacher update, schedules |
+| `src/dino.py` | crops, head, loss, teacher update, schedules, and our change: pasting crops on other photos |
 | `src/tokencut.py` | TokenCut boxes, attention masks |
 | `scripts/train_dino.py` | DINO training |
 | `scripts/check_dino.py` | compares our DINO code with the authors' public code |
 | `scripts/train_supervised.py` | supervised training |
 | `scripts/evaluate.py` | box score (CorLoc), mask IoU and 20-NN for one encoder |
+| `scripts/diagnose.py` | does a network's description of a photo follow the animal or the background? |
 | `scripts/figures.py` | tables and plots for the report |
 | `tests/` | fast tests of `src/` and `scripts/` |
 | `jobs/` | Cheaha job files |

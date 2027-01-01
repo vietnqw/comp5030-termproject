@@ -1047,3 +1047,20 @@ the cause and test a fix.
   - **Cost:** 29.2 hours each on one P100, about 58 P100-hours. The method then costs 200 + 400 epochs per seed, against 200 for
     the recorded one. It would not lead to 90%.
   - **Same recipe as seed 0:** the code changed since (CP2's loss), but with these options only the logging differs.
+- **Result on the practice photos: the rule passes, 81.1%** (rule: 80.0%). Both trainings ended normally (29.2 hours each, last KL 0.89
+  and 0.90). Written before the audit and before any test photo was scored.
+
+  | P1, practice photos, seeds 0 / 1 / 2 | CorLoc | mean | hard | mean |
+  |---|---|---|---|---|
+  | **400 epochs, masks of the 200-epoch network (the fixed method)** | 82.2 / 80.5 / 80.6 | **81.1** | 46.3 / 50.5 / 58.0 | **51.6** |
+  | 400 epochs, own masks (for the record) | 79.6 / 78.0 / 81.9 | 79.8 | 46.7 / 42.7 / 52.4 | 47.3 |
+  | 200 epochs, own masks (recorded in the 70-79% range) | 81.4 / 79.7 / 78.0 | 79.7 | 43.1 / 45.3 / 54.5 | 47.6 |
+  | 400 epochs, TokenCut | 58.8 / 57.0 / 61.2 | 59.0 | 30.4 / 27.9 / 31.5 | 29.9 |
+  | 400 epochs, correct masks (diagnostic) | 88.0 / 88.3 / 88.6 | 88.3 | 75.5 / 75.0 / 74.3 | 74.9 |
+
+  - Only seeds 1 and 2 are a fair test of this reading: they average 80.6, against 78.8 for the same seeds with 200 epochs.
+  - Against the best fixed box (79.0) the gain is 2.1 points.
+  - Using the 200-epoch masks helps seeds 0 and 1 (+2.6, +2.5) but hurts seed 2 (-1.3).
+  - **Problems still open:** our milestone rule 5 asks for a baseline with at least as many epochs in total (600), and our longest plain
+    DINO has 240. The classifier is still not saved, although we promised it after the last audit.
+- **Next:** independent audit, then the test photos once.

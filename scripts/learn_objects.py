@@ -1,7 +1,8 @@
 """Find objects with one linear classifier learned from the network's own TokenCut masks. Uses no labels.
 
 python -m scripts.find_objects scratch/paste_s0/final.pth      # first: TokenCut masks of the training photos
-python -m scripts.learn_objects scratch/paste_s0/final.pth
+python -m scripts.learn_objects scratch/paste_s0/final.pth                 # practice photos: learns and saves the classifier
+python -m scripts.learn_objects scratch/paste_s0/final.pth --photos test   # uses the saved one
 TokenCut looks at one photo at a time and follows whatever is strongest in it. A classifier fitted on the masks of all
 Imagenette training photos keeps what objects have in common. The idea is from FOUND (arXiv 2212.07834, one 1x1
 convolution trained from coarse masks of self-supervised features) and SelfMask (arXiv 2203.12614). Here the network,
@@ -125,9 +126,16 @@ def main():
         torch.manual_seed(0)
         name = source if source == "official" else Path(source).parent.name
         vit = load_encoder(source).cuda()
-        classifiers, n_kept = learn(vit, f"data/results/objects/{args.masks or name}_train.npz")
+        masks_path = f"data/results/objects/{args.masks or name}_train.npz"
         if args.masks:
             name += f"_masks_{args.masks}"
+        saved = Path("data/results/learned/classifiers") / f"{name}.pt"
+        if args.photos == "trainval":
+            classifiers, n_kept = learn(vit, masks_path)
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            torch.save((classifiers, n_kept), saved)
+        else:  # the same classifier as on the practice photos
+            classifiers, n_kept = torch.load(saved, weights_only=False)
         minutes = (time.time() - start) / 60
         scores, rows = evaluate(vit, classifiers, args.photos)
         print(name, args.photos, json.dumps(scores, indent=1), flush=True)

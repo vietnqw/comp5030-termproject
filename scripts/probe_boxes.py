@@ -8,6 +8,7 @@ Never a result of our method: it only tells what to work on. "Hard" photos: see 
 """
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 import torch
@@ -44,6 +45,10 @@ def largest_group(score, h, w):
     return parts == parts[parts > 0].mode().values
 
 
+def classify(mean, std, linear, x):
+    return linear((x - mean) / std)[:, 0].detach()
+
+
 def fit(x, y):
     """Logistic regression. Returns a function from features to scores."""
     mean, std = x.mean(0), x.std(0) + 1e-6
@@ -56,7 +61,7 @@ def fit(x, y):
         loss.backward()
         return loss
     optimizer.step(closure)
-    return lambda new: linear((new - mean) / std)[:, 0].detach()
+    return partial(classify, mean, std, linear)  # a lambda could not be saved to a file
 
 
 def main():

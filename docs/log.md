@@ -1064,3 +1064,22 @@ the cause and test a fix.
   - **Problems still open:** our milestone rule 5 asks for a baseline with at least as many epochs in total (600), and our longest plain
     DINO has 240. The classifier is still not saved, although we promised it after the last audit.
 - **Next:** independent audit, then the test photos once.
+- **Independent audit of the 400-epoch method: accepted with conditions.** The reviewer recomputed all scores from the raw boxes and found no
+  leak and no bug. Rule written before the scores, right masks and right networks: confirmed. Each scoring job ran once.
+  - **No advantage at equal cost (we had missed this):** three 200-epoch P1 networks read together also cost 600 epochs and get 81.2 / 49.8 /
+    55.3 (CorLoc / hard / IoU 0.7); one 200-epoch network read at several sizes gets 80.8 / 49.8 / 55.6 with a third of the epochs. This
+    method gets 81.1 / 51.6 / 53.9.
+  - **Small and not sure over seeds:** +1.4 over the 200-epoch method (95% over photos 0.7 to 2.1; over the three seeds ±2.5), +2.1 over the
+    fixed box (0.9 to 3.4; ±2.4). The mean itself is 81.1 ± 2.4 over seeds.
+  - **It depends on the 20% edge rule,** chosen with practice masks: 73.3 without it, below the fixed box.
+  - Worse than the fixed box for cats (-3.1). Best sign that longer training helps: hard photos +4.0, all three seeds up.
+  - More settings chosen with practice labels: 400 epochs, and taking the masks from the 200-epoch network.
+  - **Cannot be recorded yet:** rule 5 (no baseline with 600 epochs) and rule 8 (20-NN, VOC07, attention mask) are open.
+- **Plan for the test photos, written before any of these runs:**
+  1. `learn_objects.py` now saves the classifier on the practice run; the test and VOC07 runs load that file. Practice is run again for the
+     three seeds and must give 82.2 / 80.5 / 80.6, each within 0.2. If not: stop and explain first.
+  2. Rule 8 before the test, so that the single test scoring is not wasted: 20-NN at least 76.4 (our DINO's 81.4 minus 5), and VOC07 with
+     the classifier at least our DINO's 39.7 (means of three seeds). If one fails: no test. The attention mask is reported, without a limit.
+  3. Then once, in one pass: `learn_objects scratch/paste400_s<seed>/final.pth --masks paste_s<seed> --photos test`, seeds 0, 1, 2. All three are
+     reported. No own masks, several sizes or several networks instead. Test mean below 80.0: closed.
+  - Cost: 12 short P100 jobs, about 2 hours together, then 3 for the test. No training.

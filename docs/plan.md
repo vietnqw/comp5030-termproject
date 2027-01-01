@@ -77,7 +77,7 @@ the same rules: decisions on the practice photos, the test photos scored once, 3
 | 20 | Ablations of P1: paste on grey, paste with hard edges (seed 0, 100 epochs) | `scripts/train_dino.py --paste grey / hard` | done: the other photo is what helps |
 | 21 | Ablation of P1 with a mixed target, as in Un-Mix (seed 0, 100 epochs, P100) | `scripts/train_dino.py --paste mixed` | done: P1 needs the one-photo target |
 | 22 | Compare P1 with earlier work; figures and a draft report section | `scripts/figures.py`, `docs/report-improvement.md` | draft done; to be reviewed |
-| 23 | Better boxes than P1. P3: paste only the object that P1 found, with variants (seed 0, 100 epochs, P100); learned classifier; P1 with 400 epochs; goal at least 90% CorLoc | `scripts/find_objects.py`, `scripts/train_dino.py --objects` | running |
+| 23 | Better boxes than P1. P3: paste only the object that P1 found, with variants (seed 0, 100 epochs, P100); learned classifier; P1 with 400 epochs; goal at least 90% CorLoc | `scripts/find_objects.py`, `scripts/train_dino.py --objects` | stopped: 79.1% recorded, 81.2% not recorded (no equal-cost baseline), 90% not reached |
 
 Fixed before any test photo is scored:
 - **Control:** our DINO trained for the same GPU time as the fix, 3 seeds. The 200-epoch runs give the same-epoch

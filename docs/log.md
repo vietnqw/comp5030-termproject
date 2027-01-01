@@ -1115,3 +1115,7 @@ the cause and test a fix.
     Between 71.1 and 81.1: not recorded, ask Viet about seeds 1 and 2. At least 81.1: not recorded, longer training explains the gain.
   - The 10 points are our choice: plain DINO's three seeds differ by 15 points, so one seed cannot settle a small gap.
   - **Cost:** about 44 P100-hours, then 3 short jobs. It cannot raise our own score.
+- **Stopped by Viet, no time left.** The 600-epoch plain DINO run was cancelled after about 1.5 hours and was never scored, so it says
+  nothing for or against our method. Its last saved state is kept, and the same command would continue it.
+- **Where Task 23 ends:** recorded: 79.1% on the test photos (P1 with 200 epochs and the learned classifier). Passed the audit and the test but not
+  recorded: 81.2% (P1 with 400 epochs), because no plain DINO was trained as long. The goal of 90% was not reached.

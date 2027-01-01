@@ -1106,3 +1106,12 @@ the cause and test a fix.
   - On practice the same differences were smaller and not sure over seeds, so the gain is likely but small.
   - Every caveat of the audit stays: the edge rule carries it over 80, and three 200-epoch networks together reach the same on practice.
 - **Decision:** not recorded yet. Rule 5 asks for a baseline with at least 600 epochs. That is a new training, so it needs Viet's approval.
+- **Approved by Viet: plain DINO with 600 epochs, seed 0** (dino600_s0), the baseline that rule 5 asks for. Written before the run.
+  - **Question:** is our 81.1% due to pasting, or only to training three times longer than the plain DINO we compared with?
+  - **Method:** the same training without pasting, from scratch, on a P100. Boxes with the same learned classifier, in two ways: learned from
+    its own masks, and from the masks of our 200-epoch DINO with the same seed (as in our method). **The higher score counts,** to
+    favour the baseline. Practice photos only. Seed 0 is plain DINO's best seed with 200 epochs (70.0 on test, mean 63.0).
+  - **Rule:** at most 71.1 (10 points below our 81.1): rule 5 is met and the 80-89% entry is recorded, saying that the baseline has one seed.
+    Between 71.1 and 81.1: not recorded, ask Viet about seeds 1 and 2. At least 81.1: not recorded, longer training explains the gain.
+  - The 10 points are our choice: plain DINO's three seeds differ by 15 points, so one seed cannot settle a small gap.
+  - **Cost:** about 44 P100-hours, then 3 short jobs. It cannot raise our own score.
